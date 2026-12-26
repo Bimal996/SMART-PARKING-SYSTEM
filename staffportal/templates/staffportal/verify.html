@@ -1,0 +1,119 @@
+{% extends "staffportal/base_staff.html" %}
+{% block sp_title %}Verify booking{% endblock %}
+{% block sp_heading %}Booking verification{% endblock %}
+{% block sp_sub %}Check the details below against the vehicle before you let it in or out.{% endblock %}
+{% block sp_container %} sp-narrow{% endblock %}
+
+{% block sp_content %}
+{% if problem %}
+
+  <div class="sp-banner bad">
+    <svg class="ic"><use href="#i-x-circle"/></svg>
+    <div><strong>Cannot verify this booking</strong><span>{{ problem }}</span></div>
+  </div>
+  <a href="{% url 'staffportal:scanner' %}" class="sp-btn primary"><svg class="ic"><use href="#i-qr"/></svg>Scan again</a>
+
+{% else %}
+
+  {# ---- headline result ---- #}
+  {% if r.status == "confirmed" and not r.actual_entry_time %}
+    {% if can_check_in %}
+      <div class="sp-banner ok"><svg class="ic"><use href="#i-check-circle"/></svg><div><strong>Valid booking. Ready to check in.</strong><span>All checks passed.</span></div></div>
+    {% elif too_early %}
+      <div class="sp-banner warn"><svg class="ic"><use href="#i-clock"/></svg><div><strong>Too early to check in</strong><span>This booking starts at {{ r.start_time|date:"d M, g:i A" }}.</span></div></div>
+    {% elif too_late %}
+      <div class="sp-banner bad"><svg class="ic"><use href="#i-x-circle"/></svg><div><strong>This booking time has already ended</strong><span>The driver cannot be checked in.</span></div></div>
+    {% else %}
+      <div class="sp-banner bad"><svg class="ic"><use href="#i-x-circle"/></svg><div><strong>Cannot check in</strong><span>Payment is not complete.</span></div></div>
+    {% endif %}
+  {% elif r.is_in_use %}
+    {% if r.status == "overstay" or live_fine.amount %}
+      <div class="sp-banner bad"><svg class="ic"><use href="#i-alert"/></svg><div><strong>Vehicle is inside and OVERSTAYING</strong><span>Fine so far: Rs. {{ live_fine.amount }} ({{ live_fine.minutes }} min).</span></div></div>
+    {% else %}
+      <div class="sp-banner ok"><svg class="ic"><use href="#i-check-circle"/></svg><div><strong>Vehicle is inside. Ready to check out.</strong><span>Checked in at {{ r.actual_entry_time|date:"g:i A" }}.</span></div></div>
+    {% endif %}
+  {% elif r.status == "completed" %}
+    <div class="sp-banner info"><svg class="ic"><use href="#i-info"/></svg><div><strong>Already completed</strong><span>Checked out {{ r.actual_exit_time|date:"d M, g:i A" }}.</span></div></div>
+  {% elif r.status == "cancelled" %}
+    <div class="sp-banner bad"><svg class="ic"><use href="#i-x-circle"/></svg><div><strong>This booking was cancelled</strong><span>Do not let this vehicle in.</span></div></div>
+  {% elif r.status == "no_show" %}
+    <div class="sp-banner bad"><svg class="ic"><use href="#i-x-circle"/></svg><div><strong>This booking expired (no show)</strong><span>The driver did not arrive in time.</span></div></div>
+  {% else %}
+    <div class="sp-banner bad"><svg class="ic"><use href="#i-x-circle"/></svg><div><strong>Not valid: {{ r.get_status_display }}</strong><span>Ask the driver to contact support.</span></div></div>
+  {% endif %}
+
+  {# ---- booking details ---- #}
+  <section class="sp-panel">
+    <div class="sp-vehicle">
+      <div>
+        <small>Vehicle number</small>
+        <span class="sp-plate lg">{{ r.vehicle_number }}</span>
+        <em>{{ r.get_vehicle_type_display }}</em>
+      </div>
+      <div class="sp-slotbox"><small>Slot</small><strong>{{ r.slot.slot_number|default:"—" }}</strong>{% if r.slot %}<em>{{ r.slot.floor }}</em>{% endif %}</div>
+    </div>
+    <dl class="sp-details">
+      <div><dt>Driver</dt><dd>{{ r.user.get_full_name|default:r.user.username }}</dd></div>
+      <div><dt>Booking reference</dt><dd>{{ r.reference }}</dd></div>
+      <div><dt>Booked window</dt><dd>{{ r.start_time|date:"d M, g:i A" }} &ndash; {{ r.end_time|date:"d M, g:i A" }}</dd></div>
+      <div><dt>Amount</dt><dd>Rs. {{ r.total_amount }}</dd></div>
+      {% if r.actual_entry_time %}<div><dt>Checked in</dt><dd>{{ r.actual_entry_time|date:"d M, g:i A" }}</dd></div>{% endif %}
+      {% if r.actual_exit_time %}<div><dt>Checked out</dt><dd>{{ r.actual_exit_time|date:"d M, g:i A" }}</dd></div>{% endif %}
+    </dl>
+    <ul class="sp-checks">
+      <li class="{% if paid %}ok{% elif cash_due %}wait{% else %}bad{% endif %}">
+        <svg class="ic"><use href="{% if paid %}#i-check-circle{% elif cash_due %}#i-banknote{% else %}#i-x-circle{% endif %}"/></svg>
+        <div><strong>Payment</strong>
+          <span>{% if paid %}Paid ({{ payment.get_method_display }}){% elif cash_due %}Cash on arrival, <b>Rs. {{ r.total_amount }} to collect</b>{% else %}Not paid{% endif %}</span></div>
+      </li>
+      <li class="{% if in_window or r.actual_entry_time %}ok{% else %}bad{% endif %}">
+        <svg class="ic"><use href="{% if in_window or r.actual_entry_time %}#i-check-circle{% else %}#i-x-circle{% endif %}"/></svg>
+        <div><strong>Time window</strong>
+          <span>{% if r.actual_entry_time %}Already inside{% elif in_window %}Within the booked time{% elif too_early %}Arrived too early{% else %}Outside the booked time{% endif %}</span></div>
+      </li>
+      <li class="ok"><svg class="ic"><use href="#i-check-circle"/></svg><div><strong>Parking lot</strong><span>{{ r.lot.name }} (matches your lot)</span></div></li>
+    </ul>
+  </section>
+
+  {# ---- cash the driver chose to pay at the gate (fine or extension) ---- #}
+  {% for e in pending_extras %}
+  <div class="sp-note warn">
+    <svg class="ic"><use href="#i-banknote"/></svg>
+    <div><strong>Driver chose to pay {{ e.get_kind_display|lower }} in cash</strong>
+      <span>Rs. {{ e.amount|floatformat:0 }}{% if e.extension_hours %} for +{{ e.extension_hours }} hr{% endif %}</span></div>
+    <form method="post" action="{% url 'staffportal:collect_extra' e.pk %}">{% csrf_token %}<button class="sp-btn primary sm">Collect Rs. {{ e.amount|floatformat:0 }}</button></form>
+  </div>
+  {% endfor %}
+
+  {# ---- actions ---- #}
+  {% if can_check_in %}
+  <form method="post" action="{% url 'staffportal:check_in' r.pk %}" class="sp-actionbar">
+    {% csrf_token %}
+    {% if cash_due %}<input type="hidden" name="collect_cash" value="1"><p>Collect <strong>Rs. {{ r.total_amount }}</strong> in cash from the driver, then check them in.</p>{% endif %}
+    <button type="submit" class="sp-btn success lg block"><svg class="ic"><use href="#i-log-in"/></svg>{% if cash_due %}Cash collected &mdash; check in{% else %}Check in {{ r.vehicle_number }}{% endif %}</button>
+  </form>
+  {% endif %}
+
+  {% if can_check_out %}
+  <form method="post" action="{% url 'staffportal:check_out' r.pk %}" class="sp-actionbar">
+    {% csrf_token %}
+    {% if live_fine.amount %}
+    <div class="sp-fine"><svg class="ic"><use href="#i-alert"/></svg>Overstay so far: {{ live_fine.minutes }} min &bull; Fine if they leave now: <strong>Rs. {{ live_fine.amount }}</strong></div>
+    <label class="sp-check"><input type="checkbox" name="fine_cash" value="1"> Fine collected in cash now</label>
+    {% endif %}
+    <button type="submit" class="sp-btn primary lg block"><svg class="ic"><use href="#i-log-out"/></svg>Check out {{ r.vehicle_number }}</button>
+  </form>
+  {% endif %}
+
+  {% if r.status == "completed" and r.fine_amount %}
+  <div class="sp-note {% if r.fine_paid or r.fine_waived %}info{% else %}warn{% endif %}">
+    <svg class="ic"><use href="#i-banknote"/></svg>
+    <div><strong>Overstay {{ r.overstay_minutes }} min &bull; Fine Rs. {{ r.fine_amount }}</strong>
+      <span>{% if r.fine_paid %}Paid{% elif r.fine_waived %}Waived{% else %}Unpaid{% endif %}</span></div>
+    {% if r.fine_due %}<a href="{% url 'staffportal:fines' %}" class="sp-btn outline sm">Go to fines</a>{% endif %}
+  </div>
+  {% endif %}
+
+  <a href="{% url 'staffportal:scanner' %}" class="sp-btn outline"><svg class="ic"><use href="#i-qr"/></svg>Scan another</a>
+{% endif %}
+{% endblock %}

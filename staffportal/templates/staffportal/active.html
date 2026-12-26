@@ -1,0 +1,31 @@
+{% extends "staffportal/base_staff.html" %}
+{% block sp_title %}Active vehicles{% endblock %}
+{% block sp_heading %}Active vehicles{% endblock %}
+{% block sp_sub %}Vehicles that are inside your lot right now.{% endblock %}
+{% block sp_actions %}<a class="sp-btn outline" href="{% url 'staffportal:active' %}"><svg class="ic"><use href="#i-refresh"/></svg>Refresh</a>{% endblock %}
+
+{% block sp_content %}
+<section class="sp-panel">
+  <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-car"/></svg>Inside now <span class="sp-count">{{ rows|length }}</span></h2></div>
+  <div class="sp-scroll">
+    <table class="portal-table sp-table">
+      <thead><tr><th>Vehicle</th><th>Slot</th><th>Driver</th><th>Entered</th><th>Ends</th><th>State</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><span class="sp-plate">{{ r.vehicle_number }}</span><small class="sp-sub">{{ r.reference }}</small></td>
+          <td>{{ r.slot.slot_number|default:"—" }}</td>
+          <td>{{ r.user.get_full_name|default:r.user.username }}</td>
+          <td>{{ r.actual_entry_time|date:"g:i A" }}</td>
+          <td>{{ r.end_time|date:"d M, g:i A" }}</td>
+          <td>{% if r.status == "overstay" or r.end_time < now %}<span class="sp-badge bad"><svg class="ic"><use href="#i-alert"/></svg>Overstay</span>{% else %}<span class="sp-badge ok"><svg class="ic"><use href="#i-check"/></svg>Parked</span>{% endif %}</td>
+          <td><a class="sp-btn outline sm" href="{% url 'staffportal:lookup' %}?code={{ r.reference }}">Open<svg class="ic"><use href="#i-arrow-right"/></svg></a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="sp-empty"><svg class="ic"><use href="#i-car"/></svg>No vehicles are inside right now.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

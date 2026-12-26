@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}My vehicles — {{ site.SITE_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container-sps" style="max-width:860px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;" class="mb-4">
+      <div><div class="section-eyebrow">Account</div><h2 class="mb-0">My vehicles</h2></div>
+      <a href="{% url 'accounts:vehicle_add' %}" class="btn-sps-amber">+ Add vehicle</a>
+    </div>
+    {% for v in vehicles %}
+    <div class="sps-card mb-3" style="display:flex; justify-content:space-between; gap:14px; align-items:center; flex-wrap:wrap;">
+      <div>
+        <strong style="font-size:1.1rem;">{{ v.vehicle_number }}</strong>
+        {% if v.is_default %}<span class="badge-status badge-confirmed">Default</span>{% endif %}<br>
+        <span style="color:var(--ink-600); font-size:.9rem;">{{ v.get_vehicle_type_display }}{% if v.nickname %} &bull; {{ v.nickname }}{% endif %}</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        {% if not v.is_default %}<form method="post" action="{% url 'accounts:vehicle_default' v.pk %}">{% csrf_token %}<button class="btn-sps-outline" style="padding:6px 14px; font-size:.85rem;">Make default</button></form>{% endif %}
+        <a href="{% url 'accounts:vehicle_edit' v.pk %}" class="btn-sps-outline" style="padding:6px 14px; font-size:.85rem;">Edit</a>
+        <form method="post" action="{% url 'accounts:vehicle_delete' v.pk %}" onsubmit="return confirm('Remove {{ v.vehicle_number }}?');">{% csrf_token %}<button class="btn-sps-outline" style="padding:6px 14px; font-size:.85rem; color:var(--signal-red);">Remove</button></form>
+      </div>
+    </div>
+    {% empty %}
+    <div class="sps-card text-center"><h3>No vehicles saved</h3><p style="color:var(--ink-600);">Save your vehicles once and pick them quickly when you book.</p>
+      <a href="{% url 'accounts:vehicle_add' %}" class="btn-sps-amber">Add your first vehicle</a></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

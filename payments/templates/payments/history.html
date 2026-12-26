@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Payments — {{ site.SITE_NAME }}{% endblock %}
+{% block content %}
+<style>
+  .pay-page h2,
+  .pay-page h3,
+  .pay-page strong { color: inherit !important; }
+
+  .pay-page .pay-muted { color: inherit !important; opacity: 0.7; }
+
+  .pay-page .pay-alert {
+    position: static;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    color: inherit !important;
+  }
+  .pay-page .pay-alert.warning { background: rgba(245, 158, 11, 0.15) !important; }
+  .pay-page .pay-alert.danger  { background: rgba(239, 68, 68, 0.15) !important; }
+
+  .pay-page .pay-btn { padding: 6px 14px; font-size: 0.85rem; white-space: nowrap; }
+
+  .pay-page .pay-card {
+    background: transparent !important;
+    color: inherit !important;
+    border: 1px solid rgba(128, 128, 128, 0.3) !important;
+  }
+
+  .pay-page .table { font-size: 0.9rem; }
+  .pay-page .table > :not(caption) > * > * {
+    background: transparent !important;
+    color: inherit !important;
+    border-color: rgba(128, 128, 128, 0.3) !important;
+    box-shadow: none !important;
+  }
+  .pay-page .table a { color: inherit; text-decoration: underline; }
+</style>
+
+<section class="section pay-page">
+  <div class="container-sps">
+    <div class="section-eyebrow">Account</div>
+    <h2 class="mb-4">Payments</h2>
+
+    {% for r in pending %}
+    <div class="sps-alert warning pay-alert mb-3">
+      <div><strong>Payment pending:</strong> {{ r.lot.name }} &bull; {{ r.reference }} &bull; Rs. {{ r.total_amount }}</div>
+      <a href="{% url 'payments:choose' r.reference %}" class="btn-sps-amber pay-btn">Pay now</a>
+    </div>
+    {% endfor %}
+
+    {% for r in fines_due %}
+    <div class="sps-alert danger pay-alert mb-3">
+      <div><strong>Overstay fine due:</strong> {{ r.lot.name }} &bull; {{ r.reference }} &bull; {{ r.overstay_minutes }} min &bull; Rs. {{ r.fine_amount }}</div>
+      <a href="{% url 'payments:fine' r.reference %}" class="btn-sps-amber pay-btn">Pay fine</a>
+    </div>
+    {% endfor %}
+
+    {% if rows %}
+    <div class="sps-card pay-card" style="padding:0; overflow-x:auto;">
+      <table class="table mb-0">
+        <thead>
+          <tr><th>Date</th><th>Booking</th><th>For</th><th>Method</th><th class="text-end">Amount</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>{{ row.when|date:"d M Y, g:i A" }}</td>
+            <td>
+              <a href="{% url 'reservations:detail' row.ref %}">{{ row.ref }}</a><br>
+              <span class="pay-muted" style="font-size:0.8rem;">{{ row.lot }}</span>
+            </td>
+            <td>{{ row.what }}</td>
+            <td>{{ row.method }}</td>
+            <td class="text-end">Rs. {{ row.amount|floatformat:0 }}</td>
+            <td><span class="badge-status badge-{% if row.status == 'success' %}completed{% elif row.status == 'failed' %}cancelled{% else %}pending{% endif %}">{{ row.status_label }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% elif not pending and not fines_due %}
+    <div class="sps-card pay-card text-center" style="max-width:440px;">
+      <h3>No payments yet</h3>
+      <p class="pay-muted">Your booking payments, extensions and fines will appear here.</p>
+      <a href="{% url 'parking:lot_list' %}" class="btn-sps-amber">Find parking</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

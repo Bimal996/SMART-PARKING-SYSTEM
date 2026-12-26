@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Sign up — {{ site.SITE_NAME }}{% endblock %}
+
+{% block content %}
+<style>
+  .signup-wrap { max-width: 760px; --signup-blue: #2563eb; --signup-blue-dark: #1d4ed8; --signup-blue-soft: #e8f0fe; }
+  .signup-head { text-align: center; margin-bottom: 2rem; }
+  .signup-head h1 { font-size: 1.85rem; margin-bottom: .4rem; }
+  .signup-head p { color: var(--ink-600, #52606d); margin: 0; }
+
+  .signup-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 1.25rem;
+  }
+
+  a.sps-card.signup-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    padding: 1.75rem;
+    border: 2px solid rgba(120, 130, 145, .22);
+    border-radius: 16px;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color .2s, box-shadow .2s, transform .2s;
+  }
+  a.sps-card.signup-card:hover,
+  a.sps-card.signup-card:focus-visible {
+    border-color: var(--signup-blue);
+    box-shadow: 0 12px 28px rgba(37, 99, 235, .15);
+    transform: translateY(-3px);
+  }
+  a.sps-card.signup-card:focus-visible {
+    outline: 3px solid var(--signup-blue);
+    outline-offset: 3px;
+  }
+
+  .signup-icon {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin-bottom: 1.1rem;
+    border-radius: 14px;
+    background: var(--signup-blue-soft);
+    color: var(--signup-blue);
+  }
+  .signup-icon svg { width: 32px; height: 32px; }
+
+  .signup-card h2 { font-size: 1.25rem; margin: 0 0 .35rem; }
+  .signup-desc { color: var(--ink-600, #52606d); margin-bottom: 1rem; }
+
+  .signup-list { list-style: none; padding: 0; margin: 0 0 1.5rem; font-size: .92rem; }
+  .signup-list li { display: flex; gap: .55rem; margin-bottom: .45rem; }
+  .signup-list li::before { content: "\2713"; color: var(--signup-blue); font-weight: 700; }
+
+  .signup-cta {
+    margin-top: auto;
+    width: 100%;
+    padding: .7rem 1rem;
+    border-radius: 10px;
+    background: var(--signup-blue);
+    color: #fff;
+    font-weight: 600;
+    text-align: center;
+    transition: background-color .2s;
+  }
+  .signup-card:hover .signup-cta { background: var(--signup-blue-dark); }
+
+  .signup-login {
+    text-align: center;
+    margin-top: 2rem;
+    color: var(--ink-600, #52606d);
+    font-size: .95rem;
+  }
+  .signup-login a { color: var(--signup-blue); font-weight: 600; }
+
+  @media (prefers-reduced-motion: reduce) {
+    a.sps-card.signup-card { transition: none; }
+    a.sps-card.signup-card:hover { transform: none; }
+  }
+</style>
+
+<section class="section" style="min-height:70vh;">
+  <div class="container-sps signup-wrap">
+
+    <div class="signup-head">
+      <h1>Create your account</h1>
+      <p>Choose the option that describes you.</p>
+    </div>
+
+    <div class="signup-options">
+
+      <!-- Driver -->
+      <a class="sps-card signup-card" href="{% url 'accounts:signup_user' %}">
+        <span class="signup-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 11l1.6-4.3A2.5 2.5 0 0 1 9 5h6a2.5 2.5 0 0 1 2.4 1.7L19 11"/>
+            <rect x="3" y="11" width="18" height="7" rx="2"/>
+            <path d="M6 18v2M18 18v2M7 14.5h.01M17 14.5h.01"/>
+          </svg>
+        </span>
+        <h2>Driver</h2>
+        <p class="signup-desc">I want to park my vehicle.</p>
+        <ul class="signup-list">
+          <li>Reserve parking slots</li>
+          <li>Pay online or in cash</li>
+        </ul>
+        <span class="signup-cta">Sign up as Driver &rarr;</span>
+      </a>
+
+      <!-- Parking staff -->
+      <a class="sps-card signup-card" href="{% url 'accounts:signup_staff' %}">
+        <span class="signup-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l8 3v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6z"/>
+            <path d="M10 16V8h2.5a2.5 2.5 0 0 1 0 5H10"/>
+          </svg>
+        </span>
+        <h2>Parking Staff</h2>
+        <p class="signup-desc">I work at a parking lot.</p>
+        <ul class="signup-list">
+          <li>For gate staff of a parking lot</li>
+          <li>Administrator approval required</li>
+        </ul>
+        <span class="signup-cta">Sign up as Staff &rarr;</span>
+      </a>
+
+    </div>
+
+    <p class="signup-login">
+      Already registered?
+      <a href="{% url 'accounts:login' %}">Log in</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if vehicle %}Edit{% else %}Add{% endif %} vehicle — {{ site.SITE_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container-sps" style="max-width:480px;">
+    <a href="{% url 'accounts:vehicles' %}" style="color: var(--ink-600); font-size: 0.88rem">&larr; My vehicles</a>
+    <div class="sps-card mt-3">
+      <h2 style="font-size:1.4rem; margin-bottom:16px;">{% if vehicle %}Edit vehicle{% else %}Add a vehicle{% endif %}</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="mb-3">
+          {% if field.name == "is_default" %}<label style="display:flex; gap:8px; align-items:center;">{{ field }} Use as my default vehicle</label>
+          {% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+          {% for err in field.errors %}<div class="text-danger form-error">{{ err }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <button class="btn-sps-amber btn-block-amber">Save vehicle</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

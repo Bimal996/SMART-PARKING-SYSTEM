@@ -1,0 +1,38 @@
+{% extends "staffportal/base_staff.html" %}
+{% block sp_title %}Fine details{% endblock %}
+{% block sp_heading %}Fine details{% endblock %}
+{% block sp_sub %}Overstay fines at your lot. You can collect cash; waiving a fine is an administrator action.{% endblock %}
+
+{% block sp_content %}
+<div class="sp-kpis two">
+  <div class="sp-kpi tone-bad"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-alert"/></svg></span><div><small>Unpaid fines</small><strong>Rs. {{ totals.due|default:0 }}</strong></div></div>
+  <div class="sp-kpi tone-ok"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-check-circle"/></svg></span><div><small>Fines collected</small><strong>Rs. {{ totals.paid|default:0 }}</strong></div></div>
+</div>
+<div class="sp-note info"><svg class="ic"><use href="#i-info"/></svg><div><span>Fines are calculated automatically from the booking end time: a grace period first, then a fixed amount per block.</span></div></div>
+
+<section class="sp-panel">
+  <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-banknote"/></svg>All fines</h2></div>
+  <div class="sp-scroll">
+    <table class="portal-table sp-table">
+      <thead><tr><th>Vehicle</th><th>Left</th><th>Overstay</th><th>Fine</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><span class="sp-plate">{{ r.vehicle_number }}</span><small class="sp-sub">{{ r.user.get_full_name|default:r.user.username }} &bull; {{ r.reference }}</small></td>
+          <td>{{ r.actual_exit_time|date:"d M, g:i A" }}</td>
+          <td>{{ r.overstay_minutes }} min</td>
+          <td><strong>Rs. {{ r.fine_amount }}</strong></td>
+          <td>{% if r.fine_paid %}<span class="sp-badge ok"><svg class="ic"><use href="#i-check"/></svg>Paid</span>{% elif r.fine_waived %}<span class="sp-badge muted">Waived</span>{% else %}<span class="sp-badge bad">Unpaid</span>{% endif %}</td>
+          <td>{% if r.fine_due %}
+            <form method="post" action="{% url 'staffportal:collect_fine' r.pk %}">{% csrf_token %}
+              <button class="sp-btn primary sm"><svg class="ic"><use href="#i-banknote"/></svg>{% if r.pk in pending_cash %}Driver pays cash &bull; {% endif %}Collect cash</button>
+            </form>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6"><div class="sp-empty ok"><svg class="ic"><use href="#i-check-circle"/></svg>No fines at this lot.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

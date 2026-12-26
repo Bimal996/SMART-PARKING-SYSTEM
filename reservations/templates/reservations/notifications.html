@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Notifications — {{ site.SITE_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container-sps" style="max-width: 820px">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;" class="mb-3">
+      <div><div class="section-eyebrow">Account</div><h2 class="mb-0">Notifications</h2></div>
+      <form method="post" action="{% url 'reservations:notifications_read_all' %}">{% csrf_token %}
+        <button class="btn-sps-outline" style="padding:6px 14px; font-size:.85rem;">Mark all as read</button></form>
+    </div>
+    {% for n in items %}
+    <a href="{% url 'reservations:notification_open' n.pk %}" class="sps-card mb-2" style="display:block; padding:14px 18px; {% if not n.is_read %}border-left:4px solid var(--traffic-blue);{% endif %}">
+      <strong>{{ n.title }}</strong> <small style="color:var(--ink-600); float:right;">{{ n.time_ago }}</small><br>
+      <span style="color:var(--ink-600); font-size:.9rem;">{{ n.message }}</span>
+    </a>
+    {% empty %}<div class="sps-card text-center" style="color:var(--ink-600);">No notifications yet. Booking, check-in and overstay alerts will appear here.</div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{{ title }} | ParkSmart Admin{% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">ParkSmart Nepal Admin</a></div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  :root, html[data-theme="light"], html[data-theme="dark"] {
+    --primary: #2563eb;
+    --secondary: #1d4ed8;
+    --accent: #ffffff;
+    --header-bg: #1e3a8a;
+    --header-color: #ffffff;
+    --header-branding-color: #ffffff;
+    --header-link-color: #ffffff;
+    --breadcrumbs-bg: #2563eb;
+    --button-bg: #2563eb;
+    --button-hover-bg: #1d4ed8;
+    --default-button-bg: #1d4ed8;
+    --default-button-hover-bg: #1e40af;
+  }
+  #site-name a { font-weight: 600; }
+  .module { border-radius: 8px; overflow: hidden; }
+  .button, input[type=submit], input[type=button], .submit-row input, a.button { border-radius: 6px; }
+  input[type=text], input[type=password], input[type=email], input[type=number], select, textarea { border-radius: 6px; }
+</style>
+{% endblock %}

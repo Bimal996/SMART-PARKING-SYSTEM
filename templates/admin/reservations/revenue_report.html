@@ -1,0 +1,58 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a></li>
+  <li class="breadcrumb-item active">Revenue Report</li>
+</ol>
+{% endblock %}
+
+{% block content %}
+<p class="text-muted mb-4">
+  Download a PDF of bookings, cancellations, vehicle overstays and revenue collected.
+  Revenue = successful booking payments + overstay fines paid.
+</p>
+
+<div class="row">
+  <div class="col-md-4 mb-3">
+    <form method="get" action="{{ download_url }}" class="card h-100">
+      <input type="hidden" name="period" value="day">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-calendar-day mr-2"></i>Daily report</h3></div>
+      <div class="card-body">
+        <label for="rr-day">Date</label>
+        <input id="rr-day" type="date" name="value" value="{{ today }}" max="{{ today }}" class="form-control" required>
+        <small class="text-muted d-block mt-2">Summary + every booking, cancellation and overstay that day.</small>
+      </div>
+      <div class="card-footer"><button class="btn btn-warning" type="submit"><i class="fas fa-file-pdf mr-1"></i> Download PDF</button></div>
+    </form>
+  </div>
+
+  <div class="col-md-4 mb-3">
+    <form method="get" action="{{ download_url }}" class="card h-100">
+      <input type="hidden" name="period" value="month">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-calendar-alt mr-2"></i>Monthly report</h3></div>
+      <div class="card-body">
+        <label for="rr-month">Month</label>
+        <input id="rr-month" type="month" name="value" value="{{ this_month }}" max="{{ this_month }}" class="form-control" required>
+        <small class="text-muted d-block mt-2">Day-by-day table, totals and full records for the month.</small>
+      </div>
+      <div class="card-footer"><button class="btn btn-warning" type="submit"><i class="fas fa-file-pdf mr-1"></i> Download PDF</button></div>
+    </form>
+  </div>
+
+  <div class="col-md-4 mb-3">
+    <form method="get" action="{{ download_url }}" class="card h-100">
+      <input type="hidden" name="period" value="year">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-calendar mr-2"></i>Yearly report</h3></div>
+      <div class="card-body">
+        <label for="rr-year">Year</label>
+        <input id="rr-year" type="number" name="value" value="{{ this_year }}" min="2020" max="{{ this_year }}" class="form-control" required>
+        <small class="text-muted d-block mt-2">Month-by-month table and yearly totals.</small>
+      </div>
+      <div class="card-footer"><button class="btn btn-warning" type="submit"><i class="fas fa-file-pdf mr-1"></i> Download PDF</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

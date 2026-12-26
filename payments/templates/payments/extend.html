@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Extend booking — {{ site.SITE_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container-sps" style="max-width: 520px">
+    <a href="{% url 'reservations:detail' reservation.reference %}" style="color: var(--ink-600); font-size: 0.88rem">&larr; Back to booking</a>
+
+    <div class="sps-card mt-3">
+      <h2 style="font-size: 1.3rem; margin-bottom: 4px">Extend parking time</h2>
+      <p style="color: var(--ink-600); font-size: 0.9rem">
+        {{ reservation.lot.name }} &bull; Slot {{ reservation.slot.slot_number|default:"—" }} &bull; Ref {{ reservation.reference }}
+      </p>
+
+      <div class="price-readout mb-4">
+        <div class="row-line"><span>Current end time</span><span>{{ reservation.end_time|date:"d M, g:i A" }}</span></div>
+        <div class="row-line"><span>Rate</span><span>Rs. {{ reservation.hourly_rate }} / hr</span></div>
+        <div style="margin-top: 10px; font-size: 0.82rem; color: var(--ink-400)">Extra charge</div>
+        <div class="amount" id="extra-amount">Rs. {{ reservation.hourly_rate }}</div>
+        <div style="font-size:0.85rem; color:var(--ink-600);" id="extra-until"></div>
+      </div>
+
+      {% if pending_cash %}
+      <div class="sps-alert warning mb-3" style="position:static;">
+        You already asked for +{{ pending_cash.extension_hours }} hour(s) in cash (Rs. {{ pending_cash.amount|floatformat:0 }}). Pay the gate staff and it is added at once.
+      </div>
+      {% else %}
+      <form method="post">
+        {% csrf_token %}
+        <label for="hours" style="font-weight:600;">Extra hours</label>
+        <select name="hours" id="hours" class="form-select mb-3">
+          {% for h in hours_choices %}<option value="{{ h }}">{{ h }} hour{{ h|pluralize }}</option>{% endfor %}
+        </select>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <button type="submit" name="method" value="esewa" class="btn-sps-amber btn-block-amber">Pay with eSewa</button>
+          <button type="submit" formaction="{% url 'khaltipay:extend' reservation.reference %}" class="btn-sps-amber btn-block-amber">Pay with Khalti</button>
+          <button type="submit" name="method" value="cash" class="btn-sps-outline btn-block-amber">Pay cash to the gate staff</button>
+        </div>
+      </form>
+      {% endif %}
+      <p style="font-size:0.8rem; color:var(--ink-600); margin:12px 0 0;">Extend before your booking ends. After it ends a fine starts instead.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script>
+  (function () {
+    var sel = document.getElementById("hours");
+    if (!sel) return;
+    var rate = {{ reservation.hourly_rate }};
+    var end = new Date("{{ reservation.end_time|date:'c' }}");
+    function update() {
+      var h = parseInt(sel.value, 10);
+      document.getElementById("extra-amount").textContent = "Rs. " + (rate * h);
+      var until = new Date(end.getTime() + h * 3600000);
+      document.getElementById("extra-until").textContent = "New end time: " + until.toLocaleString([], {day: "2-digit", month: "short", hour: "numeric", minute: "2-digit"});
+    }
+    sel.addEventListener("change", update);
+    update();
+  })();
+</script>
+{% endblock %}

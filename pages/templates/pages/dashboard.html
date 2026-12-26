@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ site.SITE_NAME }}{% endblock %}
+{% block content %}
+
+<section class="dashboard-header">
+  <div class="container-sps dashboard-header-inner">
+    <div>
+      <p class="dashboard-kicker">Driver dashboard</p>
+      <h1>Welcome, {{ user.first_name|default:user.username }}.</h1>
+      <p>Manage reservations and find an available parking lot in Dhangadhi.</p>
+    </div>
+    <a href="{% url 'parking:lot_list' %}" class="btn-sps-amber">Find parking</a>
+  </div>
+</section>
+
+<section class="section dashboard-content">
+  <div class="container-sps">
+
+    {% if stats.fines_due %}
+    <div class="sps-alert danger mb-4" style="position:static; display:flex; justify-content:space-between; gap:14px; align-items:center; flex-wrap:wrap;">
+      <div><strong>Overstay fines due: Rs. {{ stats.fines_due }}</strong>. Pay them from the Payments page.</div>
+      <a href="{% url 'payments:history' %}" class="btn-sps-amber" style="padding:6px 14px; font-size:.85rem;">Pay now</a>
+    </div>
+    {% endif %}
+
+    <div class="dashboard-stats">
+      <div class="dashboard-stat"><span>Active bookings</span><strong>{{ stats.active }}</strong></div>
+      <div class="dashboard-stat"><span>Awaiting payment</span><strong>{{ stats.pending_payment }}</strong></div>
+      <div class="dashboard-stat"><span>Completed</span><strong>{{ stats.completed }}</strong></div>
+      <div class="dashboard-stat"><span>My vehicles</span><strong>{{ stats.vehicles }}</strong></div>
+    </div>
+
+    <div class="tile-grid">
+      <a class="tile" href="{% url 'parking:lot_list' %}"><strong>Find Parking</strong><span>Search lots with free slots</span></a>
+      <a class="tile" href="{% url 'reservations:my_bookings' %}"><strong>My Bookings</strong><span>All reservations</span></a>
+      <a class="tile" href="{% if active_booking %}{% url 'reservations:detail' active_booking.reference %}#qr{% else %}{% url 'reservations:my_bookings' %}{% endif %}"><strong>QR Code</strong><span>{% if active_booking %}Show it at the gate{% else %}Appears once a booking is confirmed{% endif %}</span></a>
+      <a class="tile" href="{% if active_booking and active_booking.can_extend %}{% url 'payments:extend' active_booking.reference %}{% else %}{% url 'reservations:my_bookings' %}{% endif %}"><strong>Extend Booking</strong><span>Ask for more parking time</span></a>
+      <a class="tile" href="{% url 'payments:history' %}"><strong>Payments</strong><span>Charges and fines</span></a>
+      <a class="tile" href="{% url 'accounts:vehicles' %}"><strong>My Vehicles</strong><span>Save your vehicles</span></a>
+      <a class="tile" href="{% url 'reservations:notifications' %}"><strong>Notifications</strong><span>{{ stats.unread }} unread</span></a>
+      <a class="tile" href="{% url 'accounts:profile' %}"><strong>Profile</strong><span>Update your details</span></a>
+    </div>
+
+    <div class="dashboard-section-heading">
+      <div><p class="dashboard-kicker">Your account</p><h2>Recent reservations</h2></div>
+      <a href="{% url 'reservations:my_bookings' %}" class="dashboard-link">View all reservations</a>
+    </div>
+
+    {% if reservations %}
+      <div class="reservation-list">
+        {% for reservation in reservations %}
+          <a href="{% url 'reservations:detail' reservation.reference %}" class="reservation-item">
+            <div>
+              <strong>{{ reservation.lot.name }}</strong>
+              <span>{{ reservation.start_time|date:"d M Y, g:i A" }} &middot; Slot {{ reservation.slot.slot_number|default:"—" }}</span>
+            </div>
+            <div class="reservation-item-status">
+              <strong>Rs. {{ reservation.total_amount }}</strong>
+              <span class="badge-status badge-{{ reservation.status }}">{{ reservation.get_status_display }}</span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="dashboard-empty">
+        <h3>No reservations yet</h3>
+        <p>Choose a parking lot to make your first reservation.</p>
+        <a href="{% url 'parking:lot_list' %}" class="btn-sps-amber">Find parking</a>
+      </div>
+    {% endif %}
+
+    <div class="dashboard-section-heading lots-heading">
+      <div><p class="dashboard-kicker">Dhangadhi parking</p><h2>Find an available lot</h2></div>
+      <a href="{% url 'parking:lot_list' %}" class="dashboard-link">Browse all lots</a>
+    </div>
+
+    <div class="dashboard-lot-grid">
+      {% for lot in lots %}
+        <a href="{{ lot.get_absolute_url }}" class="dashboard-lot">
+          <div class="dashboard-lot-top">
+            <span class="dashboard-lot-city">{{ lot.get_city_display }}</span>
+            {% if lot.available_slots_count > 0 %}<span class="availability-pill free">{{ lot.available_slots_count }} open</span>{% else %}<span class="availability-pill full">Full</span>{% endif %}
+          </div>
+          <h3>{{ lot.name }}</h3>
+          <p>{{ lot.address }}</p>
+          <span class="dashboard-lot-action">View lot details</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

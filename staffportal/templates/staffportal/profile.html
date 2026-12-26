@@ -1,0 +1,43 @@
+{% extends "staffportal/base_staff.html" %}
+{% block sp_title %}Staff profile{% endblock %}
+{% block sp_heading %}My profile{% endblock %}
+{% block sp_sub %}Your account details and the parking lot you are assigned to.{% endblock %}
+{% block sp_container %} sp-narrow{% endblock %}
+
+{% block sp_content %}
+<section class="sp-panel">
+  <div class="sp-profile">
+    <span class="sp-avatar">{{ request.user.get_full_name|default:request.user.username|slice:":1"|upper }}</span>
+    <div>
+      <h2>{{ request.user.get_full_name|default:request.user.username }}</h2>
+      <p>{{ request.user.email }}</p>
+      <span class="sp-badge ok"><svg class="ic"><use href="#i-shield"/></svg>{{ staff.get_approval_status_display }}{% if staff.is_active %} &bull; Active{% endif %}</span>
+    </div>
+  </div>
+  <dl class="sp-details tight">
+    <div><dt>Assigned parking lot</dt><dd>{{ staff.parking_lot.name }}</dd></div>
+    <div><dt>Approved on</dt><dd>{{ staff.reviewed_at|date:"d M Y"|default:"—" }}</dd></div>
+  </dl>
+  <p class="sp-hint"><svg class="ic"><use href="#i-lock"/></svg>Your lot and approval are controlled by the administrator and cannot be changed here.</p>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="sp-panel sp-form">
+  {% csrf_token %}
+  <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-user"/></svg>Personal information</h2></div>
+  <div class="sp-panel-body">
+    <div class="sp-fields">
+      <div class="sp-field"><label for="{{ uf.first_name.id_for_label }}">First name</label>{{ uf.first_name }}</div>
+      <div class="sp-field"><label for="{{ uf.last_name.id_for_label }}">Last name</label>{{ uf.last_name }}</div>
+      <div class="sp-field"><label for="{{ uf.email.id_for_label }}"><svg class="ic"><use href="#i-mail"/></svg>Email</label>{{ uf.email }}{% if uf.email.errors %}<span class="sp-error">{{ uf.email.errors.0 }}</span>{% endif %}</div>
+      <div class="sp-field"><label for="{{ pf.phone_number.id_for_label }}"><svg class="ic"><use href="#i-phone"/></svg>Phone number</label>{{ pf.phone_number }}{% if pf.phone_number.errors %}<span class="sp-error">{{ pf.phone_number.errors.0 }}</span>{% endif %}</div>
+      <div class="sp-field wide"><label for="{{ pf.address.id_for_label }}"><svg class="ic"><use href="#i-pin"/></svg>Address</label>{{ pf.address }}</div>
+    </div>
+    <button class="sp-btn primary"><svg class="ic"><use href="#i-check"/></svg>Save changes</button>
+  </div>
+</form>
+
+<section class="sp-panel">
+  <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-lock"/></svg>Password</h2></div>
+  <div class="sp-panel-body"><a href="{% url 'accounts:change_password' %}" class="sp-btn outline">Change password</a></div>
+</section>
+{% endblock %}

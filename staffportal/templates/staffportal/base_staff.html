@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% block sp_title %}Staff portal{% endblock %} — {{ site.SITE_NAME }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/staff.css' %}" />{% endblock %}
+
+{% block content %}
+{% include "staffportal/_icons.html" %}
+<section class="sp-page">
+  <div class="container-sps{% block sp_container %}{% endblock %}">
+
+    <header class="sp-head">
+      <div>
+        <span class="sp-lot"><svg class="ic"><use href="#i-parking"/></svg>{{ request.lot.name }}</span>
+        <h1>{% block sp_heading %}{% endblock %}</h1>
+        <p>{% block sp_sub %}{% endblock %}</p>
+      </div>
+      <div class="sp-actions">{% block sp_actions %}{% endblock %}</div>
+    </header>
+
+    {% include "staffportal/_tabs.html" %}
+
+    {% block sp_content %}{% endblock %}
+  </div>
+</section>
+{% endblock %}

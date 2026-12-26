@@ -1,0 +1,69 @@
+{% extends "staffportal/base_staff.html" %}
+{% block sp_title %}Staff dashboard{% endblock %}
+{% block sp_heading %}Staff dashboard{% endblock %}
+{% block sp_sub %}{{ request.lot.address }} &bull; You can see and handle only this lot.{% endblock %}
+{% block sp_actions %}
+  <a class="sp-btn primary" href="{% url 'staffportal:scanner' %}"><svg class="ic"><use href="#i-qr"/></svg>Scan booking QR</a>
+  <a class="sp-btn outline" href="{% url 'staffportal:active' %}"><svg class="ic"><use href="#i-car"/></svg>Vehicles inside ({{ stats.active }})</a>
+{% endblock %}
+
+{% block sp_content %}
+<div class="sp-label">Parking slots</div>
+<div class="sp-kpis">
+  <div class="sp-kpi"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-parking"/></svg></span><div><small>Total slots</small><strong>{{ stats.total_slots }}</strong></div></div>
+  <div class="sp-kpi tone-ok"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-check-circle"/></svg></span><div><small>Available</small><strong>{{ stats.available }}</strong></div></div>
+  <div class="sp-kpi tone-indigo"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-calendar"/></svg></span><div><small>Reserved</small><strong>{{ stats.reserved }}</strong></div></div>
+  <div class="sp-kpi tone-warn"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-car"/></svg></span><div><small>Occupied</small><strong>{{ stats.occupied }}</strong></div></div>
+</div>
+
+<div class="sp-label">Today</div>
+<div class="sp-kpis">
+  <div class="sp-kpi"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-calendar"/></svg></span><div><small>Arrivals expected</small><strong>{{ stats.arrivals_today }}</strong></div></div>
+  <div class="sp-kpi tone-ok"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-log-in"/></svg></span><div><small>Checked in</small><strong>{{ stats.in_today }}</strong></div></div>
+  <div class="sp-kpi tone-indigo"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-log-out"/></svg></span><div><small>Checked out</small><strong>{{ stats.out_today }}</strong></div></div>
+  <a class="sp-kpi link {% if stats.overstay %}tone-bad{% else %}tone-ok{% endif %}" href="{% url 'staffportal:overstay' %}"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-clock"/></svg></span><div><small>Overstaying now</small><strong>{{ stats.overstay }}</strong></div></a>
+  <a class="sp-kpi link {% if stats.fines_due %}tone-bad{% endif %}" href="{% url 'staffportal:fines' %}"><span class="sp-kpi-ic"><svg class="ic"><use href="#i-banknote"/></svg></span><div><small>Fines unpaid</small><strong>Rs. {{ stats.fines_due }}</strong></div></a>
+</div>
+
+<div class="sp-grid">
+  <section class="sp-panel">
+    <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-calendar"/></svg>Expected arrivals</h2><a class="sp-link" href="{% url 'staffportal:history' %}">All bookings</a></div>
+    <div class="sp-scroll">
+      <table class="portal-table sp-table">
+        <thead><tr><th>Booking</th><th>Vehicle</th><th>Slot</th><th>Window</th><th></th></tr></thead>
+        <tbody>
+        {% for r in expected %}
+          <tr>
+            <td>{{ r.reference }}</td>
+            <td><span class="sp-plate">{{ r.vehicle_number }}</span></td>
+            <td>{{ r.slot.slot_number|default:"—" }}</td>
+            <td>{{ r.start_time|date:"d M, g:i A" }} &ndash; {{ r.end_time|date:"g:i A" }}</td>
+            <td><a class="sp-btn outline sm" href="{% url 'staffportal:lookup' %}?code={{ r.reference }}">Open<svg class="ic"><use href="#i-arrow-right"/></svg></a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5"><div class="sp-empty"><svg class="ic"><use href="#i-inbox"/></svg>No confirmed arrivals waiting.</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sp-panel">
+    <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-history"/></svg>Recent scans</h2></div>
+    <ul class="sp-feed">
+      {% for s in recent %}
+      <li>
+        <span class="sp-feed-ic {% if not s.ok %}bad{% elif s.action == 'check_in' %}ok{% elif s.action == 'check_out' %}indigo{% elif s.action == 'cash' %}warn{% endif %}">
+          <svg class="ic"><use href="{% if not s.ok %}#i-x-circle{% elif s.action == 'check_in' %}#i-log-in{% elif s.action == 'check_out' %}#i-log-out{% elif s.action == 'cash' %}#i-banknote{% else %}#i-qr{% endif %}"/></svg>
+        </span>
+        <div><strong>{{ s.get_action_display }}{% if not s.ok %} &middot; refused{% endif %}</strong>
+          <small>{{ s.reference|default:"—" }} &bull; {{ s.staff.first_name|default:s.staff.username }}</small></div>
+        <time>{{ s.created_at|date:"g:i A" }}</time>
+      </li>
+      {% empty %}
+      <li class="sp-empty"><svg class="ic"><use href="#i-inbox"/></svg>No scans yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

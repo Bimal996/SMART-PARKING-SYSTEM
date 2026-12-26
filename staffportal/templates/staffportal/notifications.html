@@ -1,0 +1,24 @@
+{% extends "staffportal/base_staff.html" %}
+{% block sp_title %}Notifications{% endblock %}
+{% block sp_heading %}Notifications{% endblock %}
+{% block sp_sub %}You are alerted here when a vehicle overstays at your lot.{% endblock %}
+{% block sp_container %} sp-narrow{% endblock %}
+{% block sp_actions %}
+<form method="post" action="{% url 'reservations:notifications_read_all' %}">{% csrf_token %}
+  <button class="sp-btn outline"><svg class="ic"><use href="#i-check"/></svg>Mark all as read</button>
+</form>
+{% endblock %}
+
+{% block sp_content %}
+<div class="sp-notifs">
+  {% for n in items %}
+  <a href="{% url 'reservations:notification_open' n.pk %}" class="sp-notif {% if not n.is_read %}unread{% endif %} k-{{ n.kind }}">
+    <span class="sp-notif-ic"><svg class="ic"><use href="{% if n.kind == 'danger' %}#i-alert{% elif n.kind == 'warning' %}#i-clock{% elif n.kind == 'success' %}#i-check-circle{% else %}#i-info{% endif %}"/></svg></span>
+    <div><strong>{{ n.title }}</strong><span>{{ n.message }}</span></div>
+    <time>{{ n.time_ago }}</time>
+  </a>
+  {% empty %}
+  <div class="sp-panel"><div class="sp-empty"><svg class="ic"><use href="#i-bell"/></svg>No notifications yet.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Khalti payment — {{ site.SITE_NAME }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container-sps" style="max-width:520px; text-align:center;">
+    <div class="sps-card">
+
+      {% if txn.status == "completed" %}
+        {% if txn.needs_refund %}
+          <h2 style="font-size:1.3rem;">Payment received, refund needed</h2>
+          <p>We received Rs. {{ txn.amount|floatformat:0 }} but could not apply it to this booking. Please contact support for a refund.</p>
+        {% else %}
+          <h2 style="font-size:1.3rem;">&#10003; Payment successful</h2>
+          <p>
+            {% if txn.purpose == "extension" %}Your booking was extended by {{ txn.extension_hours }} hour(s).
+            {% elif txn.purpose == "fine" %}Your overstay fine is paid. Thank you!
+            {% else %}Reservation {{ reservation.reference }} is confirmed.{% endif %}
+          </p>
+        {% endif %}
+
+        {% if show_qr and not txn.needs_refund %}
+          <h3 style="font-size:1.05rem; margin-top:20px;">Show this QR code to the parking staff</h3>
+          <p style="font-size:0.85rem;">Unique to this booking. Staff scan it to approve your entry and exit.</p>
+          <img src="{% url 'reservations:qr_png' reservation.reference %}" alt="Booking QR code for {{ reservation.reference }}"
+               style="display:block; margin:0 auto 14px; width:220px; max-width:100%; background:#fff; padding:8px; border-radius:10px;">
+          <p><a href="{% url 'reservations:qr_png' reservation.reference %}?download=1" class="btn-sps-outline">Download QR code</a></p>
+        {% endif %}
+
+      {% elif txn.status == "initiated" or txn.status == "pending" %}
+        <h2 style="font-size:1.3rem;">Payment not confirmed yet</h2>
+        <p>Khalti has not marked this payment as completed. Please do not pay again. Check the status in a moment.</p>
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn-sps-amber">Check payment status</button>
+        </form>
+      {% else %}
+        <h2 style="font-size:1.3rem;">Payment not completed</h2>
+        <p>Status: {{ txn.get_status_display }}. You can try again from your booking.</p>
+      {% endif %}
+
+      <div class="price-readout" style="text-align:left; margin-top:20px;">
+        <div class="row-line"><span>Booking</span><span>{{ reservation.reference }}</span></div>
+        <div class="row-line"><span>Parking</span><span>{{ reservation.lot.name }}, slot {{ reservation.slot.slot_number|default:"—" }}</span></div>
+        <div class="row-line"><span>Amount</span><span>Rs. {{ txn.amount|floatformat:0 }}</span></div>
+        {% if txn.transaction_id %}<div class="row-line"><span>Khalti transaction</span><span>{{ txn.transaction_id }}</span></div>{% endif %}
+      </div>
+
+      <p style="margin:18px 0 0;"><a href="{% url 'reservations:detail' reservation.reference %}">Go to my booking &rarr;</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

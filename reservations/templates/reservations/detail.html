@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Booking {{ reservation.reference }} — {{ site.SITE_NAME }}{% endblock %}
+{% block content %}
+
+<style>
+  .bd { max-width: 560px; }
+  .bd-back { color: var(--ink-600); font-size: 0.88rem; }
+  .bd .bd-card { padding: 28px; }
+
+  .bd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+  .bd-head h2 { font-size: 1.3rem; margin-bottom: 4px; }
+  .bd-muted { color: var(--ink-600); font-size: 0.85rem; margin: 0; }
+
+  .bd-section { border-top: 1px solid rgba(128, 128, 128, 0.25); margin-top: 22px; padding-top: 22px; }
+
+  .bd .sps-alert { position: static; margin: 0; }
+
+  .bd-qr { text-align: center; }
+  .bd-qr h3 { font-size: 1.05rem; margin-bottom: 4px; }
+  .bd-qr img { display: block; width: 190px; height: 190px; margin: 14px auto; padding: 8px; background: #fff; border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 10px; }
+
+  .bd-btn { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; padding: 11px 16px; margin-top: 14px; border: 1px solid #2563eb; border-radius: 8px; background: #2563eb; color: #fff; font-size: 0.92rem; font-weight: 600; text-decoration: none; }
+  .bd-btn:hover { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .bd-btn.outline { background: transparent; color: #3b82f6; }
+  .bd-btn.outline:hover { background: #2563eb; color: #fff; }
+
+  .bd-icon { width: 17px; height: 17px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .bd-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; padding: 6px 0; font-size: 0.88rem; }
+  .bd-note { display: flex; gap: 8px; align-items: flex-start; }
+</style>
+
+<section class="section">
+  <div class="container-sps bd">
+    <a href="{% url 'reservations:my_bookings' %}" class="bd-back">&larr; Back to my bookings</a>
+
+    <div class="sps-card bd-card mt-3">
+
+      {# ---- header ---- #}
+      <div class="bd-head">
+        <div>
+          <h2>{{ reservation.lot.name }}</h2>
+          <p class="bd-muted">Reference: {{ reservation.reference }}</p>
+        </div>
+        {% if reservation.status == "pending_payment" %}
+          <span class="badge-status badge-pending">Pending payment</span>
+        {% endif %}
+      </div>
+
+      {# ---- status message ---- #}
+      {% if reservation.status == "confirmed" %}
+        <div class="sps-alert success">
+          {% if reservation.is_checked_in %}
+            Staff checked you in at {{ reservation.actual_entry_time|date:"g:i A" }}. Please leave before {{ reservation.end_time|date:"g:i A" }} to avoid a fine.
+          {% else %}
+            You're all set. Drive to {{ reservation.lot.name }} and show the QR code below to the parking staff.
+          {% endif %}
+        </div>
+
+      {% elif reservation.status == "overstay" %}
+        <div class="fine-panel" style="margin-top:0;">
+          &#9888;&#65038; Overstay detected<br>
+          Booked until {{ reservation.end_time|date:"g:i A" }} &bull; Overstay: {{ reservation.overstay_minutes }} min<br>
+          Current fine: Rs. {{ reservation.fine_amount }}
+        </div>
+        <p class="bd-muted mt-2">The fine keeps growing until the parking staff check you out. You can pay it after that.</p>
+
+      {% elif reservation.status == "completed" %}
+        <div class="price-readout">
+          {% if reservation.actual_entry_time %}
+            <div class="row-line"><span>Checked in</span><span>{{ reservation.actual_entry_time|date:"d M, g:i A" }}</span></div>
+          {% endif %}
+          <div class="row-line"><span>Checked out</span><span>{{ reservation.actual_exit_time|date:"d M, g:i A" }}</span></div>
+          {% if reservation.fine_amount > 0 %}
+            <div class="row-line"><span>Overstay</span><span>{{ reservation.overstay_minutes }} min</span></div>
+            <div class="row-line">
+              <span>Final fine</span>
+              <span>Rs. {{ reservation.fine_amount }}{% if reservation.fine_paid %} (paid){% elif reservation.fine_waived %} (waived){% else %} (unpaid){% endif %}</span>
+            </div>
+          {% endif %}
+        </div>
+        {% if reservation.fine_due %}
+          <a href="{% url 'payments:fine' reservation.reference %}" class="bd-btn">Pay fine &mdash; Rs. {{ reservation.fine_amount }}</a>
+        {% endif %}
+      {% endif %}
+
+      {# ---- gate QR: shown while the booking is live ---- #}
+      {% if reservation.qr_available and reservation.status != "completed" %}
+        <div id="qr" class="bd-section bd-qr">
+          <h3>Your booking QR code</h3>
+          <p class="bd-muted">Unique to this booking. Show it to the parking staff at entry and exit.</p>
+          <img src="{% url 'reservations:qr_png' reservation.reference %}" alt="Booking QR code for {{ reservation.reference }}">
+          <a href="{% url 'reservations:qr_png' reservation.reference %}?download=1" class="bd-btn outline">
+            <svg class="bd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+            Download QR code (PNG)
+          </a>
+          {% if reservation.cash_pending %}
+            <p class="bd-muted mt-3">Cash booking: pay <strong>Rs. {{ reservation.total_amount }}</strong> to the staff when you arrive.</p>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {# ---- extend ---- #}
+      {% if reservation.can_extend %}
+        <a href="{% url 'payments:extend' reservation.reference %}" class="bd-btn">
+          <svg class="bd-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          Extend parking time
+        </a>
+      {% endif %}
+
+      {# ---- extra payments history for this booking ---- #}
+      {% if extras %}
+        <div class="bd-section">
+          <strong>Extra payments</strong>
+          {% for e in extras %}
+            <div class="bd-row">
+              <span>{{ e.get_kind_display }}{% if e.extension_hours %} (+{{ e.extension_hours }} hr){% endif %} &bull; {{ e.get_method_display }}</span>
+              <span>Rs. {{ e.amount|floatformat:0 }} &bull; {{ e.get_status_display }}{% if e.status == "pending" and e.method == "cash" %} (pay the staff){% endif %}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {# ---- PDF: only after staff check-out ---- #}
+      {% if reservation.pdf_available %}
+        <a href="{% url 'payments:receipt_pdf' reservation.reference %}" class="bd-btn">
+          <svg class="bd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+          Download booking PDF (with QR code)
+        </a>
+      {% elif reservation.status == "confirmed" or reservation.status == "overstay" %}
+        <div class="bd-section bd-note bd-muted">
+          <svg class="bd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>
+          <span>Your PDF booking record unlocks after the parking staff check you out.</span>
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+</section>
+
+{% endblock %}

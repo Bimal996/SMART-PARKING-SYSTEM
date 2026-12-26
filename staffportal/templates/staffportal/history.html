@@ -1,0 +1,51 @@
+{% extends "staffportal/base_staff.html" %}
+{% block sp_title %}Booking history{% endblock %}
+{% block sp_heading %}Booking history{% endblock %}
+{% block sp_sub %}Every booking made for your lot. Search by reference, vehicle or driver.{% endblock %}
+
+{% block sp_content %}
+<form method="get" class="sp-filter">
+  <div class="sp-search grow">
+    <svg class="ic"><use href="#i-search"/></svg>
+    <input type="text" name="q" value="{{ q }}" placeholder="Reference, vehicle or driver" aria-label="Search bookings">
+  </div>
+  <select name="status" aria-label="Filter by status">
+    <option value="">All statuses</option>
+    {% for value, label in statuses %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="sp-btn primary"><svg class="ic"><use href="#i-filter"/></svg>Filter</button>
+  {% if q or status %}<a class="sp-btn outline" href="{% url 'staffportal:history' %}">Clear</a>{% endif %}
+</form>
+
+<section class="sp-panel">
+  <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-history"/></svg>Bookings <span class="sp-count">{{ page.paginator.count }}</span></h2></div>
+  <div class="sp-scroll">
+    <table class="portal-table sp-table">
+      <thead><tr><th>Booking</th><th>Vehicle</th><th>Slot</th><th>Booked</th><th>In / Out</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in page %}
+        <tr>
+          <td><a class="sp-link strong" href="{% url 'staffportal:lookup' %}?code={{ r.reference }}">{{ r.reference }}</a><small class="sp-sub">{{ r.user.get_full_name|default:r.user.username }}</small></td>
+          <td><span class="sp-plate">{{ r.vehicle_number }}</span></td>
+          <td>{{ r.slot.slot_number|default:"—" }}</td>
+          <td>{{ r.start_time|date:"d M, g:i A" }}<small class="sp-sub">to {{ r.end_time|date:"g:i A" }}</small></td>
+          <td>{{ r.actual_entry_time|date:"g:i A"|default:"—" }} / {{ r.actual_exit_time|date:"g:i A"|default:"—" }}</td>
+          <td>Rs. {{ r.total_amount }}{% if r.fine_amount %}<small class="sp-sub bad">+ fine Rs. {{ r.fine_amount }}</small>{% endif %}</td>
+          <td><span class="sp-badge st-{{ r.status }}">{{ r.get_status_display }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="sp-empty"><svg class="ic"><use href="#i-search"/></svg>No bookings found.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if page.paginator.num_pages > 1 %}
+<nav class="sp-pager" aria-label="Pages">
+  {% if page.has_previous %}<a class="sp-btn outline sm" href="?page={{ page.previous_page_number }}&q={{ q|urlencode }}&status={{ status|urlencode }}"><svg class="ic"><use href="#i-chevron-left"/></svg>Newer</a>{% else %}<span></span>{% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="sp-btn outline sm" href="?page={{ page.next_page_number }}&q={{ q|urlencode }}&status={{ status|urlencode }}">Older<svg class="ic"><use href="#i-chevron-right"/></svg></a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,68 @@
+<footer class="psf">
+  <div class="container-sps">
+    <div class="psf-grid">
+      <div class="psf-about">
+        <a class="psf-brand" href="{% url 'pages:home' %}"><span aria-hidden="true">P</span>{{ site.SITE_NAME }}</a>
+        <p>A smarter way to find, reserve and pay for parking in Dhangadhi and across Nepal.</p>
+        <div class="psf-social">
+          <a href="{{ site.SOCIAL_FACEBOOK }}" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12Z"/></svg></a>
+          <a href="{{ site.SOCIAL_INSTAGRAM }}" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01" stroke-linecap="round"/></svg></a>
+          <a href="{{ site.SOCIAL_TWITTER }}" target="_blank" rel="noopener" aria-label="Twitter / X"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 3H22l-7.2 8.2L23 21h-6.6l-5.2-6.4L5 21H2l7.7-8.8L1.6 3h6.7l4.7 5.8L18.9 3Zm-1.2 16h1.8L7.4 5H5.5l12.2 14Z"/></svg></a>
+          <a href="{{ site.SOCIAL_LINKEDIN }}" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.9 8.6H3.4V21h3.5V8.6ZM5.2 3.1a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM21 21v-6.8c0-3.6-1.9-5.3-4.5-5.3-2.1 0-3 1.1-3.5 1.9V8.6H9.5V21H13v-6.6c0-1.4.7-2.5 2.2-2.5 1.5 0 2.1 1.1 2.1 2.8V21H21Z"/></svg></a>
+        </div>
+      </div>
+
+      <nav aria-label="Explore">
+        <h3>Explore</h3>
+        <a href="{% url 'pages:home' %}">Home</a>
+        <a href="{% url 'pages:about' %}">About us</a>
+        <a href="{% url 'pages:contact' %}">Contact us</a>
+      </nav>
+
+      <nav aria-label="Account">
+        <h3>Account</h3>
+        <a href="{% url 'accounts:signup' %}">Sign up</a>
+        <a href="{% url 'accounts:user_login' %}">User login</a>
+        <a href="{% url 'accounts:staff_login' %}">Staff login</a>
+        <a href="{% url 'accounts:admin_login' %}">Administrator login</a>
+      </nav>
+
+      <address>
+        <h3>Get in touch</h3>
+        <span>{{ site.SUPPORT_ADDRESS }}</span>
+        <a href="tel:{{ site.SUPPORT_PHONE }}">{{ site.SUPPORT_PHONE }}</a>
+        <a href="tel:{{ site.SUPPORT_PHONE_ALT }}">{{ site.SUPPORT_PHONE_ALT }}</a>
+        <a href="mailto:{{ site.SUPPORT_EMAIL }}">{{ site.SUPPORT_EMAIL }}</a>
+      </address>
+    </div>
+
+    <div class="psf-bottom">
+      <span>&copy; {% now "Y" %} {{ site.SITE_NAME }}. All rights reserved.</span>
+      <span>Smart Parking System, A BITM university project</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+.psf{--bg:#0b1522;--card:#12233a;--line:#24374f;--head:#fff;--text:#a9b7c8;--blue:#2563eb;
+  background:var(--bg);color:var(--text);padding-top:48px;font-size:.92rem}
+html:not([data-theme="dark"]) .psf{--bg:#f4f6f8;--card:#fff;--line:#d9e0e7;--head:#0f1720;--text:#4a5a6b}
+.psf h3{color:var(--head);margin:0}
+.psf h3{font-size:.95rem;font-weight:700;margin-bottom:6px}
+.psf p{margin:6px 0 0;line-height:1.6}
+.psf a{color:inherit;text-decoration:none}
+.psf a:focus-visible{outline:2px solid #60a5fa;outline-offset:3px}
+.psf-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.3fr;gap:36px;padding-bottom:36px;border-bottom:1px solid var(--line)}
+.psf .psf-brand{display:inline-flex;align-items:center;gap:10px;color:var(--head);font-weight:700;font-size:1.15rem}
+.psf-brand span{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--blue);color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px var(--blue)}
+.psf-about p{max-width:290px;margin-top:14px}
+.psf-social{display:flex;gap:10px;margin-top:18px}
+.psf-social a{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--card)}
+.psf-social svg{width:17px;height:17px}
+.psf .psf-social a:hover{background:var(--blue);border-color:var(--blue);color:#fff}
+.psf nav,.psf address{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0;font-style:normal;overflow-wrap:anywhere}
+.psf nav a:hover,.psf address a:hover{color:var(--head);text-decoration:underline;text-underline-offset:4px}
+.psf-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:20px 0;font-size:.83rem}
+@media (max-width:900px){.psf-grid{grid-template-columns:1fr 1fr}.psf-about,.psf address{grid-column:1/-1}}
+@media (max-width:480px){.psf{padding-top:36px}.psf-grid{gap:28px 20px}.psf-bottom{flex-direction:column;text-align:center}}
+</style>
