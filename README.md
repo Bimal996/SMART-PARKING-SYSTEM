@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ParkSmart Nepal — Smart Parking System (SPS)
 
 A full-stack Django project that lets drivers search parking lots in **Dhangadhi, Kailali**,
@@ -239,3 +240,7 @@ ESEWA_MERCHANT_CODE must be EPAYTEST.
 The test secret key from eSewa's docs is 8gBm/:&EnhH.1/q. Your project should use the same key for signing
 Esewa
 ESEWA_SUCCESS_URL and ESEWA_FAILURE_URL are empty in your settings. Your code probably builds the return URLs itself, but if the redirect fails, send me your payments/gateways.py and I'll check the.
+=======
+# SMART-PARKING-SYSTEM
+HELPS TO MANAGE PARKING LOTS DIGITALLY
+>>>>>>> 4050d03e8bb0c2da154f9f06a28cfd5de787a2bf
