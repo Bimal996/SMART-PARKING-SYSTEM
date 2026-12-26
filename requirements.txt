@@ -8,3 +8,8 @@ Pillow>=10.4
 
 # Uncomment the line below if you switch USE_MYSQL=True in your .env
 # mysqlclient==2.2.4
+
+For Github Push in Future
+git add .
+git commit -m "Updated project"
+git push
