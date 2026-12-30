@@ -1,5 +1,15 @@
 # ParkSmart Nepal - change log
 
+## Version 4 - sidebar panels, QR-only gate, responsive fixes
+- Driver and staff panels use a left sidebar (a slide-in menu on phones and tablets). The public site and admin are unchanged.
+- Check-in and check-out need the driver's signed QR code. One scan allows one action, for 5 minutes.
+  A typed booking reference only shows the booking. Deactivated driver accounts are refused.
+- Scanner can read a photo of the QR; the scanner library is now served from the project.
+- Unpaid cash extensions are closed at check-out, and a settled fine cannot be collected twice.
+- Fixed: Change Password crashed on Linux (template file name case); `requirements.txt` could not be installed;
+  merge-conflict markers in README; booking estimate did not match the charge (now every started hour is charged);
+  bookings could start in the past; on-page status boxes vanished after a few seconds; eSewa crash on a numeric amount.
+
 ## Version 3 - staff roles, QR gate flow, role logins
 **Authentication and roles**
 - Sign up chooser (User/Driver or Parking Staff). No administrator sign-up exists.

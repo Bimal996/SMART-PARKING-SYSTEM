@@ -120,8 +120,7 @@
         </div>
         <p style="color: var(--ink-600); font-size: 0.85rem; margin-top: 14px">
           Price updates automatically as you change the vehicle type or time
-          window. You'll pay on the next screen via eSewa, Khalti or cash at
-          the gate.
+          window.
         </p>
       </div>
     </div>
@@ -130,6 +129,31 @@
 
 {% endblock %}
 {% block extra_js %}
+{% include "includes/time_popup.html" %}
+{% if form.non_field_errors %}{{ form.non_field_errors.0|json_script:"time-error" }}{% endif %}
+<script>
+  (function () {
+    var start = document.getElementById("{{ form.start_time.id_for_label }}");
+    var end = document.getElementById("{{ form.end_time.id_for_label }}");
+    function mistake() {
+      if (start.value && new Date(start.value) < new Date(Date.now() - 15 * 60000)) return "Start time cannot be in the past.";
+      if (start.value && end.value && new Date(end.value) <= new Date(start.value)) return "End time must be after start time.";
+      return "";
+    }
+    function check(e) {
+      var m = mistake();
+      if (m) { if (e && e.type === "submit") e.preventDefault(); timePopup(m); }
+    }
+    start.addEventListener("change", check);
+    end.addEventListener("change", check);
+    start.form.addEventListener("submit", function (e) {
+      if (!start.value || !end.value) { e.preventDefault(); timePopup("Please choose both start and end time."); }
+      else check(e);
+    });
+    var server = document.getElementById("time-error");
+    if (server) timePopup(JSON.parse(server.textContent));
+  })();
+</script>
 <script>
   (function () {
     var pick = document.getElementById("saved-vehicle");

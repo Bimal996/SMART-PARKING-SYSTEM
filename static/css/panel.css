@@ -1,0 +1,69 @@
+/* ==========================================================================
+   Signed-in driver + staff panels: left sidebar, slim top bar.
+   Loaded only for those two roles; the public site keeps its navbar.
+   ========================================================================== */
+body.has-sidebar { --side-w: 248px; padding-left: var(--side-w); }
+.has-sidebar main { min-width: 0; }
+.has-sidebar .ic { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.panel-side {
+  position: fixed; inset: 0 auto 0 0; z-index: 1045; width: var(--side-w);
+  display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
+  background: var(--nav-surface, #fff); border-right: 1px solid var(--border-color, #e9edf1);
+}
+.panel-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px; }
+.panel-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1.05rem; color: var(--ink-900); white-space: nowrap; }
+.panel-brand:hover { color: var(--ink-900); }
+.panel-brand .mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: linear-gradient(145deg, #2f80ed, #1254a1); color: #fff; font-weight: 800; }
+.panel-role { margin: 18px 10px 8px; font-size: .7rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-400); }
+.panel-links { display: flex; flex-direction: column; gap: 3px; }
+.panel-links a { display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 9px 12px; border-radius: 10px; font-size: .92rem; font-weight: 600; color: var(--ink-600); }
+.panel-links a:hover { background: rgba(47, 128, 237, .1); color: var(--ink-900); }
+.panel-links a.active { background: #2f80ed; color: #fff; }
+.panel-count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #ef5757; color: #fff; font-size: .7rem; line-height: 20px; text-align: center; }
+.panel-side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border-color, #e9edf1); display: grid; gap: 10px; }
+.panel-user { display: flex; align-items: center; gap: 10px; padding: 4px 6px; color: var(--ink-900); font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
+.panel-avatar { flex: 0 0 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgba(47, 128, 237, .15); color: #2f80ed; font-weight: 800; }
+.panel-logout { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font-weight: 600; }
+.panel-logout:hover { background: #1d4ed8; }
+
+.panel-top {
+  position: sticky; top: 0; z-index: 1030; display: flex; align-items: center; gap: 12px;
+  min-height: 60px; padding: 8px clamp(12px, 3vw, 24px);
+  background: var(--nav-surface, #fff); border-bottom: 1px solid var(--border-color, #e9edf1);
+}
+.panel-top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.panel-menu, .panel-close { display: none; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--border-color, #d3d9df); border-radius: 10px; background: transparent; color: var(--ink-900); font-size: 1.5rem; line-height: 1; }
+.panel-brand-top { display: none; }
+.panel-backdrop { position: fixed; inset: 0; z-index: 1040; background: rgba(7, 16, 28, .5); }
+
+@media (max-width: 991.98px) {
+  body.has-sidebar { padding-left: 0; }
+  .panel-side { width: min(280px, 85vw); transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
+  body.panel-open { overflow: hidden; }
+  body.panel-open .panel-side { transform: none; visibility: visible; }
+  .panel-menu, .panel-close { display: inline-flex; }
+  .panel-brand-top { display: flex; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 380px) { .panel-top .panel-brand-top { font-size: 0; } }
+/* the sidebar takes width, so two-column staff layouts stack a little earlier */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .has-sidebar .sp-grid, .has-sidebar .sp-scan { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) { .has-sidebar .notif-panel { top: 64px; } }
+
+/* Phones: every data table row becomes a card. panel.js copies the column titles into data-label. */
+@media (max-width: 640px) {
+  .has-sidebar table.sp-table, .has-sidebar table.portal-table { display: block; }
+  .has-sidebar table.sp-table thead, .has-sidebar table.portal-table thead { display: none; }
+  .has-sidebar table.sp-table tbody, .has-sidebar table.sp-table tr,
+  .has-sidebar table.portal-table tbody, .has-sidebar table.portal-table tr { display: block; }
+  .has-sidebar table.sp-table tr, .has-sidebar table.portal-table tr { padding: 10px 14px; border-bottom: 1px solid rgba(128, 128, 128, .25); }
+  .has-sidebar table.sp-table td, .has-sidebar table.portal-table td { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 5px 0; border: 0; text-align: right; overflow-wrap: anywhere; }
+  .has-sidebar table td[data-label]::before { content: attr(data-label); flex: none; text-align: left; font-size: .72rem; font-weight: 700; text-transform: uppercase; opacity: .65; }
+  .has-sidebar table td[colspan] { display: block; text-align: center; }
+  .has-sidebar table td .sp-sub { text-align: right; }
+}
+@media (prefers-reduced-motion: reduce) { .panel-side { transition: none !important; } }
+@media print { .panel-side, .panel-top, .panel-backdrop { display: none !important; } body.has-sidebar { padding-left: 0; } }

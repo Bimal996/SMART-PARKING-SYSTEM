@@ -164,7 +164,7 @@ def khalti_return(request):
 
 @customer_required
 def result(request, order_id):
-    """Success page with the booking's gate QR code, or the current payment state."""
+    """Payment state page. Successful payments are sent on to the booking page."""
     txn = get_object_or_404(KhaltiTransaction, order_id=order_id, reservation__user=request.user)
     if request.method == "POST":
         try:
@@ -173,8 +173,13 @@ def result(request, order_id):
             messages.error(request, f"{exc} Please try again in a moment.")
         return _result(txn)
     reservation = txn.reservation
-    return render(request, "khaltipay/result.html", {
-        "txn": txn,
-        "reservation": reservation,
-        "show_qr": txn.status == "completed" and reservation.qr_available and reservation.status != "completed",
-    })
+    # A successful payment goes straight to the booking page, which holds the
+    # one and only QR code (with Extend parking time and all payments).
+    if txn.status == "completed" and not txn.needs_refund:
+        done = {
+            "extension": f"Your booking was extended by {txn.extension_hours} hour(s).",
+            "fine": "Your overstay fine is paid. Thank you!",
+        }.get(txn.purpose, f"Reservation {reservation.reference} is confirmed.")
+        messages.success(request, f"Payment successful! {done}")
+        return redirect("reservations:detail", reference=reservation.reference)
+    return render(request, "khaltipay/result.html", {"txn": txn, "reservation": reservation})

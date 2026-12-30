@@ -1,0 +1,49 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div class="col-12">
+  <form method="get" id="range" class="form-inline mb-3">
+    <label class="mr-2" for="from">From</label><input type="date" id="from" name="from" value="{{ raw_from }}" max="{{ today }}" class="form-control mr-3">
+    <label class="mr-2" for="to">To</label><input type="date" id="to" name="to" value="{{ raw_to }}" class="form-control mr-3">
+    <button class="btn btn-primary mr-2" type="submit">Show</button>
+    <a class="btn btn-outline-secondary" href="?">All time</a>
+  </form>
+
+  <div class="card">
+    <div class="card-header"><h3 class="card-title">All lots total: <strong>Rs. {{ totals.total }}</strong></h3></div>
+    <div class="card-body table-responsive p-0">
+      <table class="table table-striped mb-0">
+        <thead><tr><th>Parking lot</th><th>Parking charges</th><th>Extensions</th><th>Fines collected</th><th>Total revenue</th><th style="min-width:160px">Comparison (share)</th><th>Unpaid fines (now)</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>
+            <td>{{ r.name }}</td><td>Rs. {{ r.parking }}</td><td>Rs. {{ r.extension }}</td><td>Rs. {{ r.fines }}</td>
+            <td><strong>Rs. {{ r.total }}</strong></td>
+            <td><div style="height:8px;width:{{ r.bar }}%;background:#f5a524;border-radius:4px"></div><small>{{ r.share }}%</small></td>
+            <td>Rs. {{ r.unpaid }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="7">No parking lots yet.</td></tr>{% endfor %}
+        </tbody>
+        <tfoot><tr class="font-weight-bold"><td>All lots</td><td>Rs. {{ totals.parking }}</td><td>Rs. {{ totals.extension }}</td><td>Rs. {{ totals.fines }}</td><td>Rs. {{ totals.total }}</td><td></td><td>Rs. {{ totals.unpaid }}</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% include "includes/time_popup.html" %}
+{% if error %}{{ error|json_script:"range-error" }}{% endif %}
+<script>
+  (function () {
+    var from = document.getElementById("from"), to = document.getElementById("to");
+    document.getElementById("range").noValidate = true;
+    document.getElementById("range").addEventListener("submit", function (e) {
+      var m = "";
+      if (from.value > from.max) m = "The From date cannot be in the future.";
+      else if (from.value && to.value && to.value < from.value) m = "The To date cannot be before the From date.";
+      if (m) { e.preventDefault(); timePopup(m); }
+    });
+    var server = document.getElementById("range-error");
+    if (server) timePopup(JSON.parse(server.textContent));
+  })();
+</script>
+{% endblock %}

@@ -1,48 +1,140 @@
 {% extends "base.html" %}
 {% block title %}About Us — {{ site.SITE_NAME }}{% endblock %}
-{% block content %}
 
-<section
-  class="section bg-asphalt"
-  style="padding-top: 64px; padding-bottom: 48px"
->
+{% block content %}
+{% comment %}
+  About page, top to bottom:
+  1. Hero       - why the project exists
+  2. Problem    - what goes wrong today and what the system does instead
+  3. Flow       - how one booking works (a real sequence, so it is numbered)
+  4. Roles      - who uses the system
+  5. Timeline   - loops over `milestones` (title, detail)
+  6. Developer  - loops over `team` (name, role, focus)
+  7. CTA        - links to the lot list and contact page
+  Layout-only styles are prefixed "ab-" so they cannot clash with site CSS.
+{% endcomment %}
+
+<style>
+  .ab-hero { padding-top: 64px; padding-bottom: 56px; }
+  .ab-hero h1 { color: var(--lane-white); font-size: clamp(1.8rem, 5vw, 2.6rem); max-width: 620px; }
+  .ab-lead { color: var(--ink-400); max-width: 600px; font-size: 1.05rem; }
+  .ab-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .ab-grid .lot-card-body { padding: 24px; }
+  .ab-person { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; padding: 24px; }
+  .ab-avatar { width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--asphalt-950); color: var(--sensor-amber);
+    font: 700 1.3rem var(--font-display); }
+  .ab-role { color: var(--sensor-amber-dark); font-weight: 600; margin-bottom: 6px; }
+  .ab-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+</style>
+
+<!-- 1. Hero -->
+<section class="section bg-asphalt ab-hero">
   <div class="container-sps">
-    <div class="section-eyebrow" style="color: var(--sensor-amber)">
-      About us
-    </div>
-    <h1 style="color: var(--lane-white); font-size: 2.4rem; max-width: 640px">
-      Built by one student who wanted parking to feel effortless.
-    </h1>
-    <p style="color: var(--ink-400); max-width: 600px; font-size: 1.02rem">
-      {{ site.SITE_NAME }} started as a BITM university project focused on a
-      very ordinary problem: finding a parking spot in Dhangadhi and across
-      Nepal shouldn't take longer than the errand you came for. This page covers
-      why it was built, what the system actually does, and who is behind it.
+    <h1>Know there is a space before you reach the gate.</h1>
+    <p class="ab-lead">
+      {{ site.SITE_NAME }} is a BITM university project from Dhangadhi. It was
+      built on a simple idea: finding parking shouldn't take longer than the
+      errand you came for.
     </p>
   </div>
 </section>
 
+<!-- 2. Problem and solution -->
 <section class="section bg-panel">
   <div class="container-sps">
     <div class="section-head">
-      <div class="section-eyebrow">Our mission</div>
-      <h2>Turning parking lots into visible, reservable infrastructure</h2>
-      <p>
-        Many lots in Nepal still track occupancy with a notebook, if at all.
-        Drivers can't tell whether a lot is full until they're at the gate, and
-        lot owners have no easy way to see demand patterns or collect digital
-        payments. Our goal with this project was to fix that end to end: a live
-        slot map, a reservation system with transparent pricing, and payment
-        options people in Nepal already trust &mdash; eSewa, Khalti and cash.
-      </p>
+      <h2>What we are fixing</h2>
+      <p>Many lots in Nepal still track parking in a notebook, if at all.</p>
+    </div>
+    <div class="ab-grid">
+      <div class="lot-card">
+        <div class="lot-card-body">
+          <h3>Drivers can't see space</h3>
+          <p>A live slot map shows what is free before you set out.</p>
+        </div>
+      </div>
+      <div class="lot-card">
+        <div class="lot-card-body">
+          <h3>Prices are unclear</h3>
+          <p>The price is calculated and shown while you reserve.</p>
+        </div>
+      </div>
+      <div class="lot-card">
+        <div class="lot-card-body">
+          <h3>Owners lack records</h3>
+          <p>Bookings and payments are stored in one system, with eSewa, Khalti and cash supported.</p>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
+<!-- 3. How a booking works -->
 <section class="section tight" style="background: var(--concrete-100)">
   <div class="container-sps">
     <div class="section-head">
-      <div class="section-eyebrow">Project timeline</div>
+      <h2>How a booking works</h2>
+    </div>
+    <div class="steps-row">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <h3>Reserve</h3>
+        <p>Pick a lot and a free slot, then check the price.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <h3>Pay</h3>
+        <p>Choose eSewa, Khalti or cash.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <h3>Check in and out</h3>
+        <p>Parking staff scan your booking QR code at their lot.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">04</div>
+        <h3>Get your PDF</h3>
+        <p>Download it after staff check you out.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. User roles -->
+<section class="section bg-panel">
+  <div class="container-sps">
+    <div class="section-head">
+      <h2>Who uses it</h2>
+    </div>
+    <div class="ab-grid">
+      <div class="lot-card">
+        <div class="lot-card-body">
+          <h3>Drivers</h3>
+          <p>Find lots, reserve slots, pay and keep track of bookings.</p>
+        </div>
+      </div>
+      <div class="lot-card">
+        <div class="lot-card-body">
+          <h3>Parking staff</h3>
+          <p>Approved by an admin, then check vehicles in and out at their own lot only.</p>
+        </div>
+      </div>
+      <div class="lot-card">
+        <div class="lot-card-body">
+          <h3>Administrators</h3>
+          <p>Approve staff and manage the system.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Project timeline -->
+<section class="section tight" style="background: var(--concrete-100)">
+  <div class="container-sps">
+    <div class="section-head">
       <h2>How we got here</h2>
     </div>
     <div class="steps-row">
@@ -52,55 +144,31 @@
         <h3>{{ m.title }}</h3>
         <p>{{ m.detail }}</p>
       </div>
+      {% empty %}
+      <p>Milestones will appear here soon.</p>
       {% endfor %}
     </div>
   </div>
 </section>
 
+<!-- 6. Developer -->
 <section class="section bg-panel">
   <div class="container-sps">
     <div class="section-head">
-      <div class="section-eyebrow">About the developer</div>
-      <h2>The developer behind the project</h2>
+      <h2>The developer</h2>
       <p>
-        ParkSmart Nepal was designed and developed independently by Bimal Mahara,
-        a BITM student of Sudur Paschimanchal Campus.
+        ParkSmart Nepal was designed and developed independently by Bimal
+        Mahara, a BITM student of Sudur Paschimanchal Campus.
       </p>
     </div>
-    <div class="lot-grid">
+    <div class="ab-grid">
       {% for member in team %}
-      <div class="lot-card" style="text-align: center">
-        <div class="lot-card-body" style="padding-top: 28px">
-          <div
-            style="
-              width: 64px;
-              height: 64px;
-              border-radius: 50%;
-              background: var(--asphalt-950);
-              color: var(--sensor-amber);
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              font-family: var(--font-display);
-              font-weight: 700;
-              font-size: 1.3rem;
-              margin: 0 auto 16px;
-            "
-          >
-            {{ member.name|slice:":1" }}
-          </div>
+      <div class="lot-card ab-person">
+        <div class="ab-avatar" aria-hidden="true">{{ member.name|slice:":1" }}</div>
+        <div>
           <h3>{{ member.name }}</h3>
-          <p
-            style="
-              color: var(--sensor-amber-dark);
-              font-weight: 600;
-              font-size: 0.88rem;
-              margin-bottom: 10px;
-            "
-          >
-            {{ member.role }}
-          </p>
-          <p class="lot-address" style="margin-bottom: 0">{{ member.focus }}</p>
+          <p class="ab-role">{{ member.role }}</p>
+          <p class="lot-address" style="margin: 0">{{ member.focus }}</p>
         </div>
       </div>
       {% endfor %}
@@ -108,23 +176,17 @@
   </div>
 </section>
 
+<!-- 7. Call to action -->
 <section class="section tight bg-asphalt">
   <div class="container-sps" style="text-align: center">
     <h2 style="color: var(--lane-white)">Want to see it in action?</h2>
-    <p style="color: var(--ink-400); margin-bottom: 24px">
-      Browse live lots or reach out with questions about the project.
+    <p class="ab-lead" style="margin: 0 auto 24px">
+      Browse parking lots or ask a question about the project.
     </p>
-    <div
-      style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap"
-    >
-      <a href="{% url 'parking:lot_list' %}" class="btn-sps-amber"
-        >Browse parking lots</a
-      >
-      <a href="{% url 'pages:contact' %}" class="btn-sps-outline"
-        >Contact the developer</a
-      >
+    <div class="ab-actions">
+      <a href="{% url 'parking:lot_list' %}" class="btn-sps-amber">Browse parking lots</a>
+      <a href="{% url 'pages:contact' %}" class="btn-sps-outline">Contact the developer</a>
     </div>
   </div>
 </section>
-
 {% endblock %}

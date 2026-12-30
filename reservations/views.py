@@ -1,5 +1,8 @@
+import math
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -9,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.permissions import customer_required
 from parking.models import ParkingLot
+from payments.models import Payment
 
 from .forms import ReservationForm
 from .models import Notification, Reservation
@@ -32,7 +36,7 @@ def create_reservation(request, slug):
             selected_slot_number = form.cleaned_data["selected_slot"]
 
             hourly_rate = lot.rate_for(vehicle_type)
-            duration_hours = max(1, round((end_time - start_time).total_seconds() / 3600))
+            duration_hours = max(1, math.ceil((end_time - start_time).total_seconds() / 3600))
             total_amount = hourly_rate * duration_hours
 
             with transaction.atomic():
@@ -87,26 +91,58 @@ def reservation_detail(request, reference):
     return render(request, "reservations/detail.html", {
         "reservation": reservation,
         "extras": reservation.extra_payments.all() if hasattr(reservation, "extra_payments") else [],
+        "total_paid": (reservation.payment.amount if reservation.booking_paid else 0)
+                      + sum(e.amount for e in reservation.extra_payments.all() if e.status == "success"),
     })
 
 
 @customer_required
+@require_POST
 def cancel_reservation(request, reference):
-    reservation = get_object_or_404(Reservation, reference=reference, user=request.user)
-    if (
-        request.method == "POST"
-        and reservation.status in ("pending_payment", "confirmed")
-        and not reservation.actual_entry_time
-    ):
+    """Unpaid and cash bookings cancel in one click. Paid bookings show the refund page first."""
+    run_overstay_check(user=request.user)
+    with transaction.atomic():
+        reservation = get_object_or_404(
+            Reservation.objects.select_for_update(), reference=reference, user=request.user
+        )
+        if not reservation.can_cancel:
+            messages.error(request, "This booking can no longer be cancelled.")
+            return redirect("reservations:detail", reference=reference)
+
+        paid = reservation.paid_amount
+        if paid and not request.POST.get("confirm"):
+            return redirect("reservations:refund", reference=reference)
+
         reservation.status = "cancelled"
         reservation.cancelled_at = timezone.now()
         reservation.save(update_fields=["status", "cancelled_at"])
-        if reservation.slot:
+        if reservation.slot and reservation.slot.status == "reserved":
             reservation.slot.status = "available"
             reservation.slot.save(update_fields=["status"])
-        notify(request.user, "Booking Cancelled", f"Reservation {reservation.reference} has been cancelled.", kind="info", reservation=reservation)
-        messages.success(request, f"Reservation {reservation.reference} has been cancelled.")
+        # cash that was never handed over must not be collected any more
+        Payment.objects.filter(reservation=reservation, method="cash", status="pending").update(status="failed")
+        reservation.extra_payments.filter(method="cash", status="pending").update(status="failed")
+
+    notify(request.user, "Booking Cancelled", f"Reservation {reservation.reference} has been cancelled.", kind="info", reservation=reservation)
+    if paid:
+        for admin in User.objects.filter(is_superuser=True, is_active=True):
+            notify(admin, "Refund Needed",
+                   f"{reservation.reference} was cancelled by {request.user.username}. Paid: Rs. {paid:.0f}.",
+                   kind="warning", reservation=reservation)
+        messages.success(request, f"Reservation {reservation.reference} has been cancelled. Contact us below for your refund.")
+        return redirect("reservations:refund", reference=reference)
+    messages.success(request, f"Reservation {reservation.reference} has been cancelled.")
     return redirect("reservations:my_bookings")
+
+
+@customer_required
+def refund_request(request, reference):
+    """Admin contact details for getting money back on a paid booking."""
+    reservation = get_object_or_404(Reservation, reference=reference, user=request.user)
+    paid = reservation.paid_amount
+    if not paid or not (reservation.can_cancel or reservation.status == "cancelled"):
+        return redirect("reservations:detail", reference=reference)
+    return render(request, "reservations/refund.html", {"reservation": reservation, "paid": paid})
 
 
 # ---------------------------------------------------------------------------

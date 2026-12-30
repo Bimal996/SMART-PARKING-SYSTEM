@@ -31,7 +31,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   // ---- Auto-dismiss flash messages --------------------------------------
-  document.querySelectorAll(".sps-alert").forEach(function (el) {
+  document.querySelectorAll(".sps-alert-wrap .sps-alert").forEach(function (el) {
     setTimeout(function () {
       el.style.transition = "opacity .4s ease";
       el.style.opacity = "0";
@@ -63,7 +63,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      const hours = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60)));
+      const hours = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60))); // same rule as the server
       const rate = vehicleSelect.value === "bike" ? rateBike : rateCar;
       const total = hours * rate;
 

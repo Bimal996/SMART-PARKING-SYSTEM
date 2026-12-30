@@ -47,6 +47,12 @@ class GateBase(TestCase):
     def as_staff(self, user=None):
         self.client.force_login(user or self.staff_user)
 
+    def gate(self, action, r, **data):
+        """Scan the booking QR, then press check-in / check-out."""
+        token = make_token(r)
+        self.client.get(reverse("staffportal:verify", args=[token]))
+        return self.client.post(reverse(f"staffportal:{action}", args=[r.pk]), {"gate_token": token, **data})
+
 
 class QRTests(GateBase):
     def test_token_is_unique_signed_and_tamper_proof(self):
@@ -86,7 +92,7 @@ class GateFlowTests(GateBase):
 
         self.as_staff()
         self.assertContains(self.verify(r), "Ready to check in")
-        self.client.post(reverse("staffportal:check_in", args=[r.pk]))
+        self.gate("check_in", r)
         r.refresh_from_db(); self.slot.refresh_from_db()
         self.assertIsNotNone(r.actual_entry_time)
         self.assertEqual(r.checked_in_by, self.staff_user)
@@ -97,7 +103,7 @@ class GateFlowTests(GateBase):
         self.assertEqual(self.client.get(reverse("payments:receipt_pdf", args=[r.reference])).status_code, 302)
 
         self.as_staff()
-        self.client.post(reverse("staffportal:check_out", args=[r.pk]))
+        self.gate("check_out", r)
         r.refresh_from_db(); self.slot.refresh_from_db()
         self.assertEqual(r.status, "completed")
         self.assertEqual(r.checked_out_by, self.staff_user)
@@ -117,7 +123,7 @@ class GateFlowTests(GateBase):
         r = self.booking()
         self.as_staff(self.other_staff_user)
         self.assertContains(self.verify(r), "Wrong parking lot")
-        self.client.post(reverse("staffportal:check_in", args=[r.pk]))      # direct POST is blocked too
+        self.gate("check_in", r)      # direct POST is blocked too
         self.assertEqual(self.client.post(reverse("staffportal:check_in", args=[r.pk])).status_code, 404)
         r.refresh_from_db()
         self.assertIsNone(r.actual_entry_time)
@@ -134,10 +140,10 @@ class GateFlowTests(GateBase):
         self.assertContains(self.verify(r), "Cash on arrival")
         r.payment.refresh_from_db()
         self.assertEqual(r.payment.status, "pending")
-        self.client.post(reverse("staffportal:check_in", args=[r.pk]))      # no collect flag: refused
+        self.gate("check_in", r)      # no collect flag: refused
         r.refresh_from_db()
         self.assertIsNone(r.actual_entry_time)
-        self.client.post(reverse("staffportal:check_in", args=[r.pk]), {"collect_cash": "1"})
+        self.gate("check_in", r, collect_cash="1")
         r.refresh_from_db(); r.payment.refresh_from_db()
         self.assertIsNotNone(r.actual_entry_time)
         self.assertEqual((r.payment.status, r.payment.collected_by), ("success", self.staff_user))
@@ -145,11 +151,11 @@ class GateFlowTests(GateBase):
     def test_too_early_and_expired_are_refused(self):
         early = self.booking(start=180, end=300)
         self.as_staff()
-        self.client.post(reverse("staffportal:check_in", args=[early.pk]))
+        self.gate("check_in", early)
         early.refresh_from_db()
         self.assertIsNone(early.actual_entry_time)
         late = self.booking(start=-300, end=-200)
-        self.client.post(reverse("staffportal:check_in", args=[late.pk]))
+        self.gate("check_in", late)
         late.refresh_from_db()
         self.assertIsNone(late.actual_entry_time)
 
@@ -166,7 +172,7 @@ class GateFlowTests(GateBase):
 
         self.as_staff()
         self.assertContains(self.client.get(reverse("staffportal:overstay")), r.vehicle_number)
-        self.client.post(reverse("staffportal:check_out", args=[r.pk]))
+        self.gate("check_out", r)
         r.refresh_from_db()
         self.assertEqual(r.status, "completed")
         self.assertGreater(r.fine_amount, 0)
@@ -211,6 +217,61 @@ def signed_esewa(extra, status="COMPLETE", amount=None):
     return base64.b64encode(json.dumps(d).encode()).decode()
 
 
+class ScanRequiredTests(GateBase):
+    def test_typed_reference_can_check_in_and_out(self):
+        r = self.booking()
+        self.as_staff()
+        for action in ("check_in", "check_out"):
+            self.client.get(reverse("staffportal:verify", args=[r.reference]))
+            self.client.post(reverse(f"staffportal:{action}", args=[r.pk]), {"gate_token": r.reference})
+        r.refresh_from_db()
+        self.assertEqual(r.status, "completed")
+        self.assertTrue(ScanLog.objects.filter(action="check_out", method="manual", ok=True).exists())
+
+    def test_cannot_act_without_opening_the_booking(self):
+        r = self.booking()
+        self.as_staff()
+        for data in ({}, {"gate_token": r.reference}, {"gate_token": make_token(r)}):
+            self.client.post(reverse("staffportal:check_in", args=[r.pk]), data)
+        r.refresh_from_db()
+        self.assertIsNone(r.actual_entry_time)
+
+    def test_running_overstay_fine_is_listed_as_unpaid(self):
+        r = self.booking(start=-200, end=-100)
+        r.actual_entry_time = timezone.now() - timedelta(minutes=190)
+        r.save()
+        self.as_staff()
+        self.assertContains(self.client.get(reverse("staffportal:fines") + "?show=unpaid"), r.reference)
+        self.assertNotContains(self.client.get(reverse("staffportal:fines") + "?show=paid"), r.reference)
+
+    def test_each_scan_allows_one_action(self):
+        r = self.booking()
+        self.as_staff()
+        self.gate("check_in", r)
+        self.client.post(reverse("staffportal:check_out", args=[r.pk]), {"gate_token": make_token(r)})
+        r.refresh_from_db()
+        self.assertEqual(r.status, "confirmed")          # still inside until scanned again
+        self.gate("check_out", r)
+        r.refresh_from_db()
+        self.assertEqual(r.status, "completed")
+
+    def test_another_bookings_qr_is_refused(self):
+        first, second = self.booking(), self.booking()
+        self.as_staff()
+        self.client.get(reverse("staffportal:verify", args=[make_token(first)]))
+        self.client.post(reverse("staffportal:check_in", args=[second.pk]), {"gate_token": make_token(first)})
+        second.refresh_from_db()
+        self.assertIsNone(second.actual_entry_time)
+
+    def test_deactivated_driver_is_refused(self):
+        r = self.booking()
+        User.objects.filter(pk=self.driver.pk).update(is_active=False)
+        self.as_staff()
+        self.gate("check_in", r)
+        r.refresh_from_db()
+        self.assertIsNone(r.actual_entry_time)
+
+
 class ExtensionAndFineTests(GateBase):
     def test_extension_paid_online_adds_time_once(self):
         r = self.booking()
@@ -221,6 +282,7 @@ class ExtensionAndFineTests(GateBase):
         self.assertRedirects(resp, reverse("payments:extra_esewa", args=[extra.pk]), fetch_redirect_response=False)
         self.assertEqual(self.client.get(reverse("payments:extra_esewa", args=[extra.pk])).status_code, 200)
         self.assertEqual(int(extra.amount), 100)
+        extra.refresh_from_db()                                              # new transaction id per attempt
 
         self.client.get(reverse("payments:esewa_success"), {"data": signed_esewa(extra, amount="1")})   # wrong amount
         r.refresh_from_db(); self.assertEqual(r.end_time, old_end)

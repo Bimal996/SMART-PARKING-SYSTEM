@@ -24,9 +24,9 @@ class SignupTests(TestCase):
     def test_signup_page_offers_user_and_staff_but_no_admin(self):
         html = self.client.get(reverse("accounts:signup")).content.decode()
         main = html[html.index("<main>"):html.index("</main>")]
-        self.assertIn("User / Driver", main)
+        self.assertIn("Sign up as Driver", main)
         self.assertIn("Parking Staff", main)
-        self.assertNotIn("Administrator", main)
+        self.assertNotIn("Sign up as Admin", main)
         self.assertEqual(self.client.get("/accounts/signup/admin/").status_code, 404)
 
     def test_customer_signup_creates_customer_with_profile(self):

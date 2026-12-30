@@ -1,3 +1,4 @@
+import time
 from datetime import timedelta
 
 from django.conf import settings
@@ -5,6 +6,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -26,8 +28,48 @@ def _log(request, action, reservation=None, ok=True, method="qr", detail="", ref
     )
 
 
-def _verify_redirect(reservation):
-    return redirect("staffportal:verify", code=make_token(reservation))
+# A check-in or check-out is accepted shortly after staff have opened the booking,
+# either by scanning the signed QR or (if the camera is not working) by typing the
+# booking reference. The scan log records which of the two was used.
+SCAN_PASS_SECONDS = 300
+SCAN_FIRST = "Scan the driver's QR code or enter the booking reference first."
+
+
+def _grant_pass(request, reservation, method):
+    passes = request.session.get("gate_passes", {})
+    passes[str(reservation.pk)] = [time.time(), method]
+    request.session["gate_passes"] = passes
+
+
+def _pass_method(request, reservation):
+    """'qr' or 'manual' while the pass is still valid, otherwise None."""
+    entry = request.session.get("gate_passes", {}).get(str(reservation.pk))
+    if not isinstance(entry, list) or time.time() - entry[0] > SCAN_PASS_SECONDS:
+        return None
+    return entry[1]
+
+
+def _use_pass(request, reservation):
+    passes = request.session.get("gate_passes", {})
+    passes.pop(str(reservation.pk), None)
+    request.session["gate_passes"] = passes
+
+
+def _require_scan(request, reservation):
+    """The form must carry this booking's QR token or reference AND it must have been opened recently."""
+    found, method = read_code(request.POST.get("gate_token", ""))
+    if found is None or found.pk != reservation.pk or _pass_method(request, reservation) != method:
+        raise GateError(SCAN_FIRST)
+    return method
+
+
+def _verify_redirect(request, reservation):
+    """Back to the booking page. It keeps its action buttons only while the pass is still valid."""
+    method = _pass_method(request, reservation)
+    if method == "qr":
+        return redirect("staffportal:verify", code=make_token(reservation))
+    url = reverse("staffportal:verify", args=[reservation.reference])
+    return redirect(url if method else url + "?after=1")
 
 
 def _lot_reservations(request):
@@ -56,7 +98,7 @@ def dashboard(request):
         "arrivals_today": res.filter(status="confirmed", actual_entry_time__isnull=True, start_time__date=today).count(),
         "in_today": res.filter(actual_entry_time__date=today).count(),
         "out_today": res.filter(actual_exit_time__date=today).count(),
-        "fines_due": res.filter(status="completed", fine_amount__gt=0, fine_paid=False, fine_waived=False)
+        "fines_due": res.filter(status__in=["completed", "overstay"], fine_amount__gt=0, fine_paid=False, fine_waived=False)
                         .aggregate(t=Sum("fine_amount"))["t"] or 0,
     }
     expected = res.filter(status="confirmed", actual_entry_time__isnull=True, end_time__gt=now).order_by("start_time")[:6]
@@ -87,6 +129,8 @@ def lookup(request):
         _log(request, "denied", ok=False, method=method, detail="Unknown or invalid code", reference=code[:20])
         messages.error(request, "No booking found for that code. Check the reference and try again.")
         return redirect("staffportal:scanner")
+    if method == "manual":
+        return redirect("staffportal:verify", code=reservation.reference)
     return redirect("staffportal:verify", code=code.split("?")[0].rstrip("/").rsplit("/", 1)[-1])
 
 
@@ -107,7 +151,8 @@ def verify(request, code):
 
     run_overstay_check(lot=request.lot)
     reservation.refresh_from_db()
-    _log(request, "scan", reservation, method=method, detail=f"Status: {reservation.get_status_display()}")
+    if not request.GET.get("after"):   # not a new look-up, only the page shown after an action
+        _log(request, "scan", reservation, method=method, detail=f"Status: {reservation.get_status_display()}")
 
     now = timezone.now()
     payment = getattr(reservation, "payment", None)
@@ -118,16 +163,22 @@ def verify(request, code):
 
     can_check_in = (
         reservation.status == "confirmed" and not reservation.actual_entry_time and in_window and (paid or cash_due)
+        and reservation.user.is_active
     )
     live_fine = None
     if reservation.is_in_use:
         mins, fine = reservation.calculate_overstay(now)
         live_fine = {"minutes": mins, "amount": fine}
 
+    # The page shown after an action (?after=1) has no buttons, so a second tap cannot check out by mistake.
+    verified = not request.GET.get("after")
+    if verified and (can_check_in or reservation.is_in_use):
+        _grant_pass(request, reservation, method)
+
     ctx.update(
         r=reservation, code=code, payment=payment, paid=paid, cash_due=cash_due,
         in_window=in_window, can_check_in=can_check_in, can_check_out=reservation.is_in_use,
-        live_fine=live_fine, method=method,
+        live_fine=live_fine, method=method, verified=verified, scanned=method == "qr",
         pending_extras=reservation.extra_payments.filter(method="cash", status="pending"),
         too_early=reservation.status == "confirmed" and now < reservation.start_time - early,
         too_late=reservation.status == "confirmed" and now > reservation.end_time and not reservation.actual_entry_time,
@@ -140,16 +191,18 @@ def verify(request, code):
 def check_in(request, pk):
     reservation = get_object_or_404(Reservation, pk=pk, lot=request.lot)
     try:
+        method = _require_scan(request, reservation)
         check_in_reservation(reservation.pk, request.user, request.lot, collect_cash=bool(request.POST.get("collect_cash")))
     except GateError as exc:
         _log(request, "denied", reservation, ok=False, detail=str(exc))
         messages.error(request, str(exc))
     else:
+        _use_pass(request, reservation)
         if request.POST.get("collect_cash"):
-            _log(request, "cash", reservation, detail=f"Rs. {reservation.total_amount} booking cash collected")
-        _log(request, "check_in", reservation, detail=f"Slot {reservation.slot.slot_number if reservation.slot else '-'}")
+            _log(request, "cash", reservation, method=method, detail=f"Rs. {reservation.total_amount} booking cash collected")
+        _log(request, "check_in", reservation, method=method, detail=f"Slot {reservation.slot.slot_number if reservation.slot else '-'}")
         messages.success(request, f"Checked in {reservation.vehicle_number}. Slot {reservation.slot.slot_number if reservation.slot else '-'} is now occupied.")
-    return _verify_redirect(reservation)
+    return _verify_redirect(request, reservation)
 
 
 @staff_required
@@ -157,20 +210,22 @@ def check_in(request, pk):
 def check_out(request, pk):
     reservation = get_object_or_404(Reservation, pk=pk, lot=request.lot)
     try:
+        method = _require_scan(request, reservation)
         r = check_out_reservation(reservation.pk, request.user, request.lot, fine_cash=bool(request.POST.get("fine_cash")))
     except GateError as exc:
         _log(request, "denied", reservation, ok=False, detail=str(exc))
         messages.error(request, str(exc))
     else:
+        _use_pass(request, reservation)
         detail = "On time" if not r.overstay_minutes else f"Overstay {r.overstay_minutes} min, fine Rs. {r.fine_amount}"
-        _log(request, "check_out", r, detail=detail)
+        _log(request, "check_out", r, method=method, detail=detail)
         if request.POST.get("fine_cash") and r.fine_amount:
-            _log(request, "cash", r, detail=f"Rs. {r.fine_amount} fine cash collected")
+            _log(request, "cash", r, method=method, detail=f"Rs. {r.fine_amount} fine cash collected")
         if r.fine_due:
             messages.warning(request, f"Checked out {r.vehicle_number}. Fine Rs. {r.fine_amount} is still unpaid.")
         else:
             messages.success(request, f"Checked out {r.vehicle_number}. Slot {r.slot.slot_number if r.slot else '-'} is free again.")
-    return _verify_redirect(reservation)
+    return _verify_redirect(request, reservation)
 
 
 @staff_required
@@ -179,13 +234,16 @@ def collect_extra(request, pk):
     """Collect the cash for a fine or an extension the driver chose to pay at the gate."""
     extra = get_object_or_404(ExtraPayment, pk=pk, reservation__lot=request.lot, method="cash", status="pending")
     reservation = extra.reservation
+    if extra.kind == "fine" and not reservation.fine_due:
+        messages.info(request, "That fine is already settled. Do not collect it again.")
+        return _verify_redirect(request, reservation)
     applied = extra.mark_success(gateway_reference="CASH-AT-GATE", collected_by=request.user)
     _log(request, "cash", reservation, detail=f"Rs. {extra.amount:.0f} {extra.get_kind_display().lower()} cash collected")
     if extra.kind == "extension" and not applied:
         messages.warning(request, "Cash recorded, but this booking can no longer be extended. Tell the driver to contact support.")
     else:
         messages.success(request, f"Collected Rs. {extra.amount:.0f} ({extra.get_kind_display().lower()}).")
-    return _verify_redirect(reservation)
+    return _verify_redirect(request, reservation)
 
 
 # ---------------------------------------------------------------------------
@@ -215,16 +273,23 @@ def overstay_vehicles(request):
 
 @staff_required
 def fines(request):
-    rows = _lot_reservations(request).filter(fine_amount__gt=0, status="completed").order_by("fine_paid", "-actual_exit_time")
+    run_overstay_check(lot=request.lot)   # bring running fines up to date
+    everything = _lot_reservations(request).filter(fine_amount__gt=0, status__in=["completed", "overstay"])
+    unpaid = everything.filter(fine_paid=False, fine_waived=False)
+    paid = everything.filter(fine_paid=True)
+    show = request.GET.get("show")
+    if show not in ("unpaid", "paid"):
+        show = "all"
+    rows = {"all": everything, "unpaid": unpaid, "paid": paid}[show]
     pending_cash = ExtraPayment.objects.filter(
         reservation__lot=request.lot, kind="fine", method="cash", status="pending"
     ).select_related("reservation")
-    totals = rows.aggregate(
-        due=Sum("fine_amount", filter=Q(fine_paid=False, fine_waived=False)),
-        paid=Sum("fine_amount", filter=Q(fine_paid=True)),
-    )
     return render(request, "staffportal/fines.html", {
-        "rows": rows[:100], "pending_cash": {e.reservation_id: e for e in pending_cash}, "totals": totals, "tab": "fines",
+        "rows": rows.order_by("fine_paid", "fine_waived", "-end_time")[:100],
+        "pending_cash": {e.reservation_id: e for e in pending_cash},
+        "totals": {"due": unpaid.aggregate(t=Sum("fine_amount"))["t"], "paid": paid.aggregate(t=Sum("fine_amount"))["t"]},
+        "counts": {"all": everything.count(), "unpaid": unpaid.count(), "paid": paid.count()},
+        "show": show, "tab": "fines",
     })
 
 

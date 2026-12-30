@@ -1,181 +1,150 @@
-{% extends "base.html" %} {% block title %}{{ lot.name }} — {{ site.SITE_NAME
-}}{% endblock %} {% block content %}
+{% extends "base.html" %}
 
-<section
-  class="section bg-asphalt"
-  style="padding-top: 48px; padding-bottom: 36px"
->
+{% block title %}{{ lot.name }} | {{ site.SITE_NAME }}{% endblock %}
+
+{% block content %}
+<style>
+  .lotd-hero { padding: 40px 0 36px; }
+  .lotd-back { color: var(--ink-400); font-size: .9rem; }
+  .lotd-hero-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+  .lotd-title { color: var(--lane-white); font-size: clamp(1.7rem, 4vw, 2.5rem); margin-bottom: 8px; }
+  .lotd-address { color: var(--ink-400); margin: 0; }
+
+  .lotd-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .lotd-block { padding-bottom: 32px; margin-bottom: 32px; border-bottom: 1px solid var(--ink-200); }
+  .lotd-block:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+  .lotd-block h2 { font-size: 1.2rem; margin-bottom: 8px; }
+  .lotd-sub { color: var(--ink-600); font-size: .92rem; margin-bottom: 18px; max-width: 65ch; }
+
+  .lotd-features { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .lotd-features li { border: 1px solid var(--ink-200); border-radius: 999px; padding: 6px 14px; font-size: .85rem; }
+
+  .lotd-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: .85rem; color: var(--ink-600); margin-bottom: 14px; }
+  .lotd-key { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1px solid var(--signal-green); background: var(--signal-green-bg); }
+  .lotd-key.taken { border: 1px dashed var(--signal-red); background: var(--signal-red-bg); }
+  .lotd-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 10px; }
+  .lotd-slot { padding: 16px 4px; text-align: center; font-weight: 600; border-radius: 6px; border: 1px solid var(--signal-green); background: var(--signal-green-bg); color: var(--signal-green); }
+  .lotd-slot.taken { border: 1px dashed var(--signal-red); background: var(--signal-red-bg); color: var(--signal-red); }
+
+  .lotd-map { border: 1px solid var(--ink-200); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 12px; }
+  .lotd-map iframe { display: block; width: 100%; height: 300px; border: 0; }
+
+
+  .lotd-aside { position: sticky; top: 90px; }
+  .lotd-rate { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--ink-200); }
+  .lotd-price { font-size: 1.35rem; font-weight: 400; white-space: nowrap; }
+  .lotd-price small { display: inline; font-size: .8rem; font-weight: 400; }
+  .lotd-cta { margin-top: 20px; text-align: center; }
+  .lotd-note { color: var(--ink-600); font-size: .84rem; margin: 12px 0 0; }
+
+  @media (max-width: 860px) {
+    .lotd-layout { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .lotd-aside { position: static; order: -1; }
+  }
+</style>
+
+<section class="section bg-asphalt lotd-hero">
   <div class="container-sps">
-    <a
-      href="{% url 'parking:lot_list' %}"
-      style="color: var(--ink-400); font-size: 0.88rem"
-      >&larr; Back to all lots</a
-    >
-    <div
-      style="
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-        flex-wrap: wrap;
-        gap: 16px;
-        margin-top: 12px;
-      "
-    >
+    <a href="{% url 'parking:lot_list' %}" class="lotd-back">&larr; All lots</a>
+
+    <div class="lotd-hero-row">
       <div>
-        <h1
-          style="color: var(--lane-white); font-size: 2rem; margin-bottom: 6px"
-        >
-          {{ lot.name }}
-        </h1>
-        <p style="color: var(--ink-400)">
-          {{ lot.address }} &bull; {{ lot.get_city_display }}
-        </p>
+        <h1 class="lotd-title">{{ lot.name }}</h1>
+        <p class="lotd-address">{{ lot.address }}, {{ lot.get_city_display }}</p>
       </div>
-      {% if lot.available_slots_count == 0 %}
-      <span class="availability-pill full">Full</span>
-      {% elif lot.available_slots_count <= 3 %}
-      <span class="availability-pill low"
-        >{{ lot.available_slots_count }} slots left</span
-      >
-      {% else %}
-      <span class="availability-pill free"
-        >{{ lot.available_slots_count }} slots open</span
-      >
-      {% endif %}
+
+      {% with free=lot.available_slots_count %}
+        {% if free == 0 %}
+          <span class="availability-pill full">Full</span>
+        {% elif free <= 3 %}
+          <span class="availability-pill low">Only {{ free }} slot{{ free|pluralize }} left</span>
+        {% else %}
+          <span class="availability-pill free">{{ free }} slots free</span>
+        {% endif %}
+      {% endwith %}
     </div>
   </div>
 </section>
 
 <section class="section bg-panel">
   <div class="container-sps">
-    <div
-      class="lot-detail-layout"
-      style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px"
-    >
-      <div>
-        {% if lot.description %}
-        <p style="color: var(--ink-600); margin-bottom: 24px">
-          {{ lot.description }}
-        </p>
-        {% endif %}
-
-        <div
-          style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 28px"
-        >
-          {% if lot.has_covered_parking %}<span
-            class="badge-status badge-completed"
-            >Covered parking</span
-          >{% endif %} {% if lot.has_ev_charging %}<span
-            class="badge-status badge-completed"
-            >EV charging</span
-          >{% endif %} {% if lot.has_cctv %}<span
-            class="badge-status badge-completed"
-            >CCTV secured</span
-          >{% endif %}
-          <span class="badge-status badge-completed">{{ lot.hours_label }}</span>
-        </div>
-
-        <div class="location-heading">
-          <h3 style="font-size: 1.05rem; margin-bottom: 14px">Location</h3>
-          <a
-            href="{{ lot.google_maps_url }}"
-            target="_blank"
-            rel="noopener"
-            class="dashboard-link"
-            >Open in Google Maps</a
-          >
-        </div>
-
-        <div
-          style="
-            border-radius: var(--radius-md);
-            overflow: hidden;
-            border: 1px solid var(--ink-200);
-            margin-bottom: 32px;
-          "
-        >
-          <iframe
-            width="100%"
-            height="280"
-            style="border: 0; display: block"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-            title="Map showing {{ lot.name }}"
-            src="https://www.google.com/maps?q={{ lot.latitude }},{{ lot.longitude }}&z=17&output=embed"
-          >
-          </iframe>
-        </div>
-
-        <h3 style="font-size: 1.05rem; margin-bottom: 14px">Slot map</h3>
-        <div
-          class="slot-grid lot-slot-grid"
-          style="grid-template-columns: repeat(6, 1fr)"
-        >
-          {% for slot in slots %}
-          <div
-            class="slot-chip {% if slot.status == 'available' %}free{% else %}taken{% endif %}"
-            style="color:var(--ink-900); border-color:var(--ink-200); {% if slot.status == 'available' %}background:var(--signal-green-bg); color:var(--signal-green);{% else %}background:var(--signal-red-bg); color:var(--signal-red);{% endif %}"
-            title="{{ slot.slot_number }} — {{ slot.get_status_display }}"
-          >
-            {{ slot.slot_number }}
-          </div>
-          {% empty %}
-          <p style="color: var(--ink-600); grid-column: 1 / -1">
-            Slot map will be published soon for this lot.
-          </p>
-          {% endfor %}
-        </div>
-      </div>
+    <div class="lotd-layout">
 
       <div>
-        <div class="sps-card">
-          <h3 style="font-size: 1.1rem; margin-bottom: 6px">Hourly rates</h3>
-          <div class="price-readout" style="margin: 14px 0">
-            <div class="row-line">
-              <span>Bike / Scooter</span
-              ><span>Rs. {{ lot.hourly_rate_bike }} / hr</span>
-            </div>
-            <div class="row-line">
-              <span>Car / SUV / Van / Truck</span
-              ><span>Rs. {{ lot.hourly_rate_car }} / hr</span>
-            </div>
-          </div>
-
-          {%  if lot.available_slots_count > 0 %}
-          <a
-            href="{% url 'reservations:create' lot.slug %}"
-            class="btn-sps-amber btn-block-amber"
-            >Reserve a slot</a
-          >
-          {% else %}
-          <button
-            class="btn-sps-outline btn-block-amber"
-            disabled
-            style="opacity: 0.6"
-          >
-            Lot is full
-          </button>
+        <div class="lotd-block">
+          {% if lot.description %}
+            <p class="lotd-sub">{{ lot.description|truncatewords:25 }}</p>
           {% endif %}
-          <p
-            style="
-              color: var(--ink-600);
-              font-size: 0.82rem;
-              text-align: center;
-              margin-top: 12px;
-              margin-bottom: 0;
-            "
-          >
-            {% if user.is_authenticated %}You'll choose your time window on the
-            next step.{% else %}<a
-              href="{% url 'accounts:login' %}?next={% url 'reservations:create' lot.slug %}"
-              class="text-amber"
-              >Log in</a
-            >
-            to reserve.{% endif %}
-          </p>
+
+          <ul class="lotd-features">
+            <li>{{ lot.hours_label }}</li>
+            {% if lot.has_covered_parking %}<li>Covered parking</li>{% endif %}
+            {% if lot.has_ev_charging %}<li>EV charging</li>{% endif %}
+            {% if lot.has_cctv %}<li>CCTV</li>{% endif %}
+          </ul>
+        </div>
+
+        <div class="lotd-block">
+          <h2>Slot map</h2>
+          {% if slots %}
+            <div class="lotd-legend">
+              <span><i class="lotd-key"></i>Free</span>
+              <span><i class="lotd-key taken"></i>Taken</span>
+            </div>
+          {% endif %}
+
+          <div class="lotd-slots">
+            {% for slot in slots %}
+              <div class="lotd-slot {% if slot.status != 'available' %}taken{% endif %}"
+                   title="Slot {{ slot.slot_number }}: {{ slot.get_status_display }}"
+                   aria-label="Slot {{ slot.slot_number }}: {{ slot.get_status_display }}">
+                {{ slot.slot_number }}
+              </div>
+            {% empty %}
+              <p class="lotd-sub" style="grid-column: 1 / -1">Slot map coming soon.</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="lotd-block">
+          <h2>Preview of Getting There</h2>
+          <div class="lotd-map">
+            <iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+                    title="Map showing {{ lot.name }}"
+                    src="https://www.google.com/maps?q={{ lot.latitude }},{{ lot.longitude }}&z=17&output=embed"></iframe>
+          </div>
+          <a href="{{ lot.google_maps_url }}" target="_blank" rel="noopener" class="dashboard-link">Get directions</a>
+        </div>
       </div>
+
+      <aside class="lotd-aside">
+        <div class="sps-card">
+          <h2 style="font-size: 1.2rem; margin-bottom: 4px">Hourly rates</h2>
+
+          <div class="lotd-rate">
+            <span>Bike / Scooter</span>
+            <div class="lotd-price">Rs. {{ lot.hourly_rate_bike }} <small>/ hr</small></div>
+          </div>
+          <div class="lotd-rate">
+            <span>Car / SUV / Van / Truck</span>
+            <div class="lotd-price">Rs. {{ lot.hourly_rate_car }} <small>/ hr</small></div>
+          </div>
+
+          <div class="lotd-cta">
+            {% if lot.available_slots_count == 0 %}
+              <button type="button" class="btn-sps-outline btn-block-amber" disabled style="opacity: .6">Lot is full</button>
+              <p class="lotd-note"><a href="{% url 'parking:lot_list' %}" class="text-amber">Find another lot</a></p>
+            {% elif user.is_authenticated %}
+              <a href="{% url 'reservations:create' lot.slug %}" class="btn-sps-amber btn-block-amber">Reserve a slot</a>
+            {% else %}
+              {% url 'reservations:create' lot.slug as reserve_url %}
+              <a href="{% url 'accounts:login' %}?next={{ reserve_url|urlencode }}" class="btn-sps-amber btn-block-amber">Log in to reserve</a>
+            {% endif %}
+          </div>
+        </div>
+      </aside>
+
     </div>
   </div>
 </section>
-
 {% endblock %}

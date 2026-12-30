@@ -14,5 +14,6 @@ urlpatterns = [
     path("notifications/<int:pk>/dismiss/", views.dismiss_notification, name="dismiss_notification"),
     path("<str:reference>/", views.reservation_detail, name="detail"),
     path("<str:reference>/cancel/", views.cancel_reservation, name="cancel"),
+    path("<str:reference>/refund/", views.refund_request, name="refund"),
     path("<str:reference>/qr.png", views.booking_qr, name="qr_png"),
 ]

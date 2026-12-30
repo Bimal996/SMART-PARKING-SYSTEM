@@ -44,6 +44,8 @@ def check_in_reservation(reservation_id, staff_user, lot, collect_cash=False):
         r = Reservation.objects.select_for_update().get(pk=reservation_id)
         if r.lot_id != lot.pk:
             raise GateError("This booking belongs to a different parking lot.")
+        if not r.user.is_active:
+            raise GateError("This driver's account is deactivated.")
         if r.status != "confirmed" or r.actual_entry_time:
             raise GateError(f"This booking cannot be checked in (status: {r.get_status_display()}).")
         early = timedelta(minutes=settings.SPS_SETTINGS["CHECKIN_EARLY_MINUTES"])
@@ -99,6 +101,10 @@ def check_out_reservation(reservation_id, staff_user, lot, fine_cash=False):
         if r.slot:
             r.slot.status = "available"
             r.slot.save(update_fields=["status"])
+        # an unpaid cash extension is meaningless once the vehicle has left
+        ExtraPayment.objects.filter(
+            reservation=r, kind="extension", method="cash", status="pending"
+        ).update(status="failed")
 
         if r.fine_amount > 0 and fine_cash:
             extra = ExtraPayment.objects.filter(reservation=r, kind="fine").exclude(status="success").first()

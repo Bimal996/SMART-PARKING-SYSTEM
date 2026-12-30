@@ -67,7 +67,7 @@
     <div class="sps-card-kpi">
       <span class="sps-card-icon"><i class="fas fa-wallet"></i></span>
       <div class="sps-card-body">
-        <div class="sps-card-label">Revenue ({{ sps_stats.payments_ok }} paid)</div>
+        <div class="sps-card-label">Total revenue (incl. extensions + fines)</div>
         <div class="sps-card-value">Rs. {{ sps_stats.revenue|floatformat:0 }}</div>
       </div>
     </div>
@@ -108,6 +108,9 @@
 
   <a class="sps-report-btn" href="{% url 'admin:reservations_reservation_revenue_report' %}">
     <i class="fas fa-file-pdf"></i> Revenue Report (PDF)
+  </a>
+  <a class="sps-report-btn" href="{% url 'admin:reservations_reservation_lot_revenue' %}">
+    <i class="fas fa-chart-bar"></i> Revenue by Parking Lot
   </a>
 </div>
 

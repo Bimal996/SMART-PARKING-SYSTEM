@@ -5,6 +5,7 @@ wrapped in the gate-staff verification URL. A forged or edited code fails the si
 and only logged-in staff of the booking's own lot can act on it.
 """
 import io
+import re
 from importlib import import_module
 
 from django.conf import settings
@@ -33,6 +34,9 @@ def read_code(raw):
     Returns (reservation or None, method) where method is 'qr' or 'manual'.
     """
     raw = (raw or "").strip().split("?")[0].rstrip("/")
+    typed = re.fullmatch(r"(?:SPS[- ]?)?([0-9A-F]{8})", raw, re.IGNORECASE)
+    if typed:   # accept "SPS-C1EA1CEA", "sps c1ea1cea" or just "C1EA1CEA"
+        raw = f"SPS-{typed.group(1).upper()}"
     if not raw:
         return None, "qr"
     code = raw.rsplit("/", 1)[-1]

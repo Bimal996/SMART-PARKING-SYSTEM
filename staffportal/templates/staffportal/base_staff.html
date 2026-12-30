@@ -4,7 +4,6 @@
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/staff.css' %}" />{% endblock %}
 
 {% block content %}
-{% include "staffportal/_icons.html" %}
 <section class="sp-page">
   <div class="container-sps{% block sp_container %}{% endblock %}">
 
@@ -17,7 +16,9 @@
       <div class="sp-actions">{% block sp_actions %}{% endblock %}</div>
     </header>
 
-    {% include "staffportal/_tabs.html" %}
+    {% if tab != 'scanner' %}
+    <a class="sp-fab" href="{% url 'staffportal:scanner' %}" aria-label="Scan a booking QR code"><svg class="ic"><use href="#i-qr"/></svg><span>Scan QR</span></a>
+    {% endif %}
 
     {% block sp_content %}{% endblock %}
   </div>

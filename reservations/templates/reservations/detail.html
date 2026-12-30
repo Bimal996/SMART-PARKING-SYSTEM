@@ -108,16 +108,36 @@
         </a>
       {% endif %}
 
+      {# ---- cancel / refund ---- #}
+      {% if reservation.can_cancel %}
+        <form method="post" action="{% url 'reservations:cancel' reservation.reference %}">
+          {% csrf_token %}
+          <button type="submit" class="bd-btn outline" style="border-color:#dc2626; color:#dc2626;">Cancel booking</button>
+        </form>
+      {% elif reservation.status == "cancelled" %}
+        <div class="sps-alert danger">This booking has been cancelled.</div>
+        {% if total_paid %}
+          <a href="{% url 'reservations:refund' reservation.reference %}" class="bd-btn">Get your refund</a>
+        {% endif %}
+      {% endif %}
+
       {# ---- extra payments history for this booking ---- #}
-      {% if extras %}
+      {% if reservation.payment or extras %}
         <div class="bd-section">
-          <strong>Extra payments</strong>
+          <strong>Payments for this booking</strong>
+          {% if reservation.payment %}
+            <div class="bd-row">
+              <span>Parking charge &bull; {{ reservation.payment.get_method_display }}</span>
+              <span>Rs. {{ reservation.payment.amount|floatformat:0 }} &bull; {{ reservation.payment.get_status_display }}</span>
+            </div>
+          {% endif %}
           {% for e in extras %}
             <div class="bd-row">
               <span>{{ e.get_kind_display }}{% if e.extension_hours %} (+{{ e.extension_hours }} hr){% endif %} &bull; {{ e.get_method_display }}</span>
               <span>Rs. {{ e.amount|floatformat:0 }} &bull; {{ e.get_status_display }}{% if e.status == "pending" and e.method == "cash" %} (pay the staff){% endif %}</span>
             </div>
           {% endfor %}
+          <div class="bd-row"><strong>Total paid</strong><strong>Rs. {{ total_paid|floatformat:0 }}</strong></div>
         </div>
       {% endif %}
 

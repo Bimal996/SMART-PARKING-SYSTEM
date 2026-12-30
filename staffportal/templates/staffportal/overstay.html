@@ -18,7 +18,7 @@
           <td>{{ r.end_time|date:"d M, g:i A" }}</td>
           <td>{{ r.live_minutes }} min</td>
           <td><strong class="sp-bad">Rs. {{ r.live_fine }}</strong></td>
-          <td><a class="sp-btn primary sm" href="{% url 'staffportal:lookup' %}?code={{ r.reference }}"><svg class="ic"><use href="#i-log-out"/></svg>Check out</a></td>
+          <td><a class="sp-btn primary sm" href="{% url 'staffportal:lookup' %}?code={{ r.reference }}">View<svg class="ic"><use href="#i-arrow-right"/></svg></a></td>
         </tr>
       {% empty %}
         <tr><td colspan="6"><div class="sp-empty ok"><svg class="ic"><use href="#i-check-circle"/></svg>No vehicle is overstaying.</div></td></tr>

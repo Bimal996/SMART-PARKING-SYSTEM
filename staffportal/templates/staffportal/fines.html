@@ -10,8 +10,14 @@
 </div>
 <div class="sp-note info"><svg class="ic"><use href="#i-info"/></svg><div><span>Fines are calculated automatically from the booking end time: a grace period first, then a fixed amount per block.</span></div></div>
 
+<nav class="portal-tabs" aria-label="Filter fines">
+  <a href="?show=all" class="{% if show == 'all' %}active{% endif %}">All ({{ counts.all }})</a>
+  <a href="?show=unpaid" class="{% if show == 'unpaid' %}active{% endif %}">Unpaid ({{ counts.unpaid }})</a>
+  <a href="?show=paid" class="{% if show == 'paid' %}active{% endif %}">Paid ({{ counts.paid }})</a>
+</nav>
+
 <section class="sp-panel">
-  <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-banknote"/></svg>All fines</h2></div>
+  <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-banknote"/></svg>{% if show == "unpaid" %}Unpaid fines{% elif show == "paid" %}Paid fines{% else %}All fines{% endif %}</h2></div>
   <div class="sp-scroll">
     <table class="portal-table sp-table">
       <thead><tr><th>Vehicle</th><th>Left</th><th>Overstay</th><th>Fine</th><th>Status</th><th></th></tr></thead>
@@ -19,17 +25,19 @@
       {% for r in rows %}
         <tr>
           <td><span class="sp-plate">{{ r.vehicle_number }}</span><small class="sp-sub">{{ r.user.get_full_name|default:r.user.username }} &bull; {{ r.reference }}</small></td>
-          <td>{{ r.actual_exit_time|date:"d M, g:i A" }}</td>
+          <td>{% if r.actual_exit_time %}{{ r.actual_exit_time|date:"d M, g:i A" }}{% else %}<span class="sp-badge warn">Still parked</span>{% endif %}</td>
           <td>{{ r.overstay_minutes }} min</td>
           <td><strong>Rs. {{ r.fine_amount }}</strong></td>
-          <td>{% if r.fine_paid %}<span class="sp-badge ok"><svg class="ic"><use href="#i-check"/></svg>Paid</span>{% elif r.fine_waived %}<span class="sp-badge muted">Waived</span>{% else %}<span class="sp-badge bad">Unpaid</span>{% endif %}</td>
-          <td>{% if r.fine_due %}
+          <td>{% if r.fine_paid %}<span class="sp-badge ok"><svg class="ic"><use href="#i-check"/></svg>Paid</span>{% if r.fine_paid_at %}<small class="sp-sub">{{ r.fine_paid_at|date:"d M, g:i A" }}</small>{% endif %}{% elif r.fine_waived %}<span class="sp-badge muted">Waived</span>{% else %}<span class="sp-badge bad">Unpaid</span>{% endif %}</td>
+          <td>{% if r.status == "overstay" %}
+            <a class="sp-btn outline sm" href="{% url 'staffportal:lookup' %}?code={{ r.reference }}">Check out</a>
+            {% elif r.fine_due %}
             <form method="post" action="{% url 'staffportal:collect_fine' r.pk %}">{% csrf_token %}
               <button class="sp-btn primary sm"><svg class="ic"><use href="#i-banknote"/></svg>{% if r.pk in pending_cash %}Driver pays cash &bull; {% endif %}Collect cash</button>
             </form>{% endif %}</td>
         </tr>
       {% empty %}
-        <tr><td colspan="6"><div class="sp-empty ok"><svg class="ic"><use href="#i-check-circle"/></svg>No fines at this lot.</div></td></tr>
+        <tr><td colspan="6"><div class="sp-empty ok"><svg class="ic"><use href="#i-check-circle"/></svg>No {% if show != "all" %}{{ show }} {% endif %}fines at this lot.</div></td></tr>
       {% endfor %}
       </tbody>
     </table>

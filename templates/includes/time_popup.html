@@ -1,0 +1,12 @@
+<dialog id="time-popup" style="max-width:360px;width:90%;border:0;border-radius:12px;padding:22px;text-align:center;background:#fff;color:#0f1720;box-shadow:0 12px 40px rgba(0,0,0,.35)">
+  <h3 style="font-size:1.1rem;margin:0 0 8px;color:#b45309">Check your time selection</h3>
+  <p id="time-popup-text" style="margin:0 0 16px"></p>
+  <form method="dialog"><button style="border:0;border-radius:8px;padding:9px 28px;background:#f5a524;color:#0e1826;font-weight:600">OK</button></form>
+</dialog>
+<script>
+  window.timePopup = function (message) {
+    var box = document.getElementById("time-popup");
+    document.getElementById("time-popup-text").textContent = message;
+    if (!box.open) { box.showModal(); }
+  };
+</script>

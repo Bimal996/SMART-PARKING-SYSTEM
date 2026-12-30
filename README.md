@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # ParkSmart Nepal — Smart Parking System (SPS)
 
 A full-stack Django project that lets drivers search parking lots in **Dhangadhi, Kailali**,
@@ -147,9 +146,9 @@ open an application, check or change the **Parking lot**, then use the
 *Approve selected* action (or set the status). Reject, activate and
 deactivate are the same list's actions.
 
-**Gate workflow:** the driver's booking page shows a unique QR code (also
-downloadable as PNG). Staff open *QR Scanner*, scan it (camera needs HTTPS or
-`localhost`; a reference box is the fallback), verify the vehicle number, and
+**Gate workflow (QR required):** the driver's booking page shows a unique QR code (also
+downloadable as PNG). Staff open *QR Scanner*, scan it (live camera needs HTTPS or
+`localhost`; a photo of the QR works too), verify the vehicle number, and
 press *Check in*. At exit they scan again and press *Check out*; any overstay
 fine is fixed at that moment. Only then can the driver download the PDF.
 
@@ -240,7 +239,3 @@ ESEWA_MERCHANT_CODE must be EPAYTEST.
 The test secret key from eSewa's docs is 8gBm/:&EnhH.1/q. Your project should use the same key for signing
 Esewa
 ESEWA_SUCCESS_URL and ESEWA_FAILURE_URL are empty in your settings. Your code probably builds the return URLs itself, but if the redirect fails, send me your payments/gateways.py and I'll check the.
-=======
-# SMART-PARKING-SYSTEM
-HELPS TO MANAGE PARKING LOTS DIGITALLY
->>>>>>> 4050d03e8bb0c2da154f9f06a28cfd5de787a2bf

@@ -90,6 +90,29 @@
     .lc-head h1 { font-size: 1.6rem; }
   }
 
+  /* Phones: compact cards so all three login options are visible together */
+  @media (max-width: 600px) {
+    .lc-section { padding: 12px 0 24px; }
+    .lc-wrap { padding: 0 14px; }
+    .lc-head { margin-bottom: 10px; }
+    .lc-head h1 { font-size: 1.35rem; }
+    .lc-head p { font-size: .9rem; }
+    .lc-grid { gap: 8px; }
+    a.sps-card.lc-card {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      align-items: center;
+      column-gap: 10px; row-gap: 8px;
+      padding: 10px;
+    }
+    .lc-icon { width: 36px; height: 36px; border-radius: 10px; }
+    .lc-icon svg { width: 20px; height: 20px; }
+    .lc-card h2 { margin: 0; font-size: 1.05rem; }
+    .lc-card p { display: none; }
+    .lc-cta { grid-column: 1 / -1; margin: 0; min-height: 40px; padding: 8px 16px; }
+    .lc-foot { margin-top: 18px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     a.sps-card.lc-card { transition: none; }
     a.sps-card.lc-card:hover { transform: none; }

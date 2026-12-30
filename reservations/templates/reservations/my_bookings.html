@@ -109,6 +109,13 @@
           >PDF</a>
           {% endif %}
 
+          {% if r.can_cancel %}
+          <form method="post" action="{% url 'reservations:cancel' r.reference %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-sps-outline" style="padding: 8px 14px; font-size: 0.85rem; color: #dc2626; border-color: #dc2626">Cancel</button>
+          </form>
+          {% endif %}
+
           <a
             href="{% url 'reservations:detail' r.reference %}"
             class="btn-sps-amber"

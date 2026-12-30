@@ -38,6 +38,11 @@
         <span class="text-amber" style="font-size:1.3rem;">&rarr;</span>
       </a>
     </div>
+
+    <form method="post" action="{% url 'reservations:cancel' reservation.reference %}" style="margin-top:18px;">
+      {% csrf_token %}
+      <button type="submit" class="btn-sps-outline" style="width:100%; color:#dc2626; border-color:#dc2626;">Cancel booking</button>
+    </form>
   </div>
 </section>
 

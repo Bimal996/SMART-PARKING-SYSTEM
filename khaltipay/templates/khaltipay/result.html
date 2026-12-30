@@ -18,14 +18,6 @@
           </p>
         {% endif %}
 
-        {% if show_qr and not txn.needs_refund %}
-          <h3 style="font-size:1.05rem; margin-top:20px;">Show this QR code to the parking staff</h3>
-          <p style="font-size:0.85rem;">Unique to this booking. Staff scan it to approve your entry and exit.</p>
-          <img src="{% url 'reservations:qr_png' reservation.reference %}" alt="Booking QR code for {{ reservation.reference }}"
-               style="display:block; margin:0 auto 14px; width:220px; max-width:100%; background:#fff; padding:8px; border-radius:10px;">
-          <p><a href="{% url 'reservations:qr_png' reservation.reference %}?download=1" class="btn-sps-outline">Download QR code</a></p>
-        {% endif %}
-
       {% elif txn.status == "initiated" or txn.status == "pending" %}
         <h2 style="font-size:1.3rem;">Payment not confirmed yet</h2>
         <p>Khalti has not marked this payment as completed. Please do not pay again. Check the status in a moment.</p>

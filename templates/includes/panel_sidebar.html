@@ -1,0 +1,53 @@
+{# Sidebar + slim top bar for the signed-in driver and staff panels. The public navbar is in base.html. #}
+{% include "staffportal/_icons.html" %}
+<aside class="panel-side" id="panel-side" aria-label="Panel menu">
+  <div class="panel-side-head">
+    <a href="{% url 'pages:home' %}" class="panel-brand"><span class="mark">P</span>{{ site.SITE_NAME }}</a>
+    <button type="button" class="panel-close" data-panel-close aria-label="Close menu">&times;</button>
+  </div>
+  <p class="panel-role">{% if sps_role == "staff" %}Staff panel{% else %}Driver panel{% endif %}</p>
+
+  <nav class="panel-links">
+    {% with view=request.resolver_match.view_name name=request.resolver_match.url_name %}
+    {% if sps_role == "staff" %}
+      <a href="{% url 'staffportal:dashboard' %}" class="{% if tab == 'dashboard' %}active{% endif %}"><svg class="ic"><use href="#i-dashboard"/></svg>Dashboard</a>
+      <a href="{% url 'staffportal:scanner' %}" class="{% if tab == 'scanner' %}active{% endif %}"><svg class="ic"><use href="#i-qr"/></svg>QR Scanner</a>
+      <a href="{% url 'staffportal:active' %}" class="{% if tab == 'active' %}active{% endif %}"><svg class="ic"><use href="#i-car"/></svg>Active Vehicles</a>
+      <a href="{% url 'staffportal:overstay' %}" class="{% if tab == 'overstay' %}active{% endif %}"><svg class="ic"><use href="#i-clock"/></svg>Overstay</a>
+      <a href="{% url 'staffportal:fines' %}" class="{% if tab == 'fines' %}active{% endif %}"><svg class="ic"><use href="#i-banknote"/></svg>Fine Details</a>
+      <a href="{% url 'staffportal:history' %}" class="{% if tab == 'history' %}active{% endif %}"><svg class="ic"><use href="#i-history"/></svg>Booking History</a>
+      <a href="{% url 'staffportal:notifications' %}" class="{% if tab == 'notifications' %}active{% endif %}"><svg class="ic"><use href="#i-bell"/></svg>Notifications{% if nav_unread_count %}<b class="panel-count">{{ nav_unread_count }}</b>{% endif %}</a>
+      <a href="{% url 'staffportal:profile' %}" class="{% if tab == 'profile' %}active{% endif %}"><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+    {% else %}
+      <a href="{% url 'accounts:user_dashboard' %}" class="{% if name == 'user_dashboard' %}active{% endif %}"><svg class="ic"><use href="#i-dashboard"/></svg>Dashboard</a>
+      <a href="{% url 'parking:lot_list' %}" class="{% if request.resolver_match.namespace == 'parking' or name == 'create' %}active{% endif %}"><svg class="ic"><use href="#i-parking"/></svg>Find Parking</a>
+      <a href="{% url 'reservations:my_bookings' %}" class="{% if name == 'my_bookings' or view == 'reservations:detail' %}active{% endif %}"><svg class="ic"><use href="#i-calendar"/></svg>My Bookings</a>
+      <a href="{% url 'accounts:vehicles' %}" class="{% if 'vehicle' in name %}active{% endif %}"><svg class="ic"><use href="#i-car"/></svg>My Vehicles</a>
+      <a href="{% url 'payments:history' %}" class="{% if request.resolver_match.namespace == 'payments' or request.resolver_match.namespace == 'khaltipay' %}active{% endif %}"><svg class="ic"><use href="#i-banknote"/></svg>Payments</a>
+      <a href="{% url 'reservations:notifications' %}" class="{% if name == 'notifications' %}active{% endif %}"><svg class="ic"><use href="#i-bell"/></svg>Notifications{% if nav_unread_count %}<b class="panel-count">{{ nav_unread_count }}</b>{% endif %}</a>
+      <a href="{% url 'accounts:profile' %}" class="{% if name == 'profile' %}active{% endif %}"><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+    {% endif %}
+    <a href="{% url 'accounts:change_password' %}" class="{% if name == 'change_password' %}active{% endif %}"><svg class="ic"><use href="#i-lock"/></svg>Change Password</a>
+    {% endwith %}
+  </nav>
+
+  <div class="panel-side-foot">
+    <a class="panel-user" href="{% if sps_role == 'staff' %}{% url 'staffportal:profile' %}{% else %}{% url 'accounts:profile' %}{% endif %}">
+      <span class="panel-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+      <span>Hi, {{ user.first_name|default:user.username }}</span>
+    </a>
+    <button type="button" class="panel-logout" data-bs-toggle="modal" data-bs-target="#logoutModal"><svg class="ic"><use href="#i-log-out"/></svg>Log out</button>
+  </div>
+</aside>
+<div class="panel-backdrop" data-panel-close hidden></div>
+
+<header class="panel-top">
+  <button type="button" class="panel-menu" data-panel-open aria-controls="panel-side" aria-expanded="false" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <a href="{% url 'pages:home' %}" class="panel-brand panel-brand-top"><span class="mark">P</span>{{ site.SITE_NAME }}</a>
+  <div class="panel-top-actions">
+    {% include "reservations/notification_bell.html" %}
+    {% include "includes/theme_toggle.html" %}
+  </div>
+</header>

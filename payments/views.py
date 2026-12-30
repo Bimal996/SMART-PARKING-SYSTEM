@@ -170,7 +170,7 @@ def esewa_success(request):
     if payment.status == "success":
         return detail
 
-    amount_ok = esewa_amount(data.get("total_amount", "0").replace(",", "")) == esewa_amount(payment.amount)
+    amount_ok = esewa_amount(str(data.get("total_amount", "0")).replace(",", "")) == esewa_amount(payment.amount)
     status = data.get("status")
     if status == "COMPLETE":
         # Ask eSewa too. None means eSewa was unreachable (offline demo): the signature is already valid.
@@ -186,7 +186,7 @@ def esewa_success(request):
             payment.gateway_reference = data.get("transaction_code", "")
             payment.save(update_fields=["status", "paid_at", "gateway_reference"])
             messages.warning(request, "This booking was cancelled, so the payment will be refunded. Please contact support.")
-            return detail
+            return redirect("reservations:refund", reference=reservation.reference)
         _confirm_reservation(payment, gateway_reference=data.get("transaction_code", ""))
         messages.success(
             request,
@@ -428,7 +428,7 @@ def _extra_esewa_success(request, data):
     if extra.status == "success":
         return detail
 
-    amount_ok = esewa_amount(data.get("total_amount", "0").replace(",", "")) == esewa_amount(extra.amount)
+    amount_ok = esewa_amount(str(data.get("total_amount", "0")).replace(",", "")) == esewa_amount(extra.amount)
     status = data.get("status")
     if status == "COMPLETE":
         remote = esewa_status_check(data.get("product_code", ""), esewa_amount(extra.amount), extra.transaction_uuid)

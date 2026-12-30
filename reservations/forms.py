@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django import forms
+from django.utils import timezone
 
 from .models import Reservation
 
@@ -47,6 +50,8 @@ class ReservationForm(forms.ModelForm):
         if start and end:
             if end <= start:
                 raise forms.ValidationError("End time must be after start time.")
+            if start < timezone.now() - timedelta(minutes=15):
+                raise forms.ValidationError("Start time cannot be in the past.")
 
         selected_slot_number = cleaned.get("selected_slot")
         if self.lot and selected_slot_number:

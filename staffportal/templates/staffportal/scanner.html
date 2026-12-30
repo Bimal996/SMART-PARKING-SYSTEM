@@ -1,7 +1,8 @@
 {% extends "staffportal/base_staff.html" %}
+{% load static %}
 {% block sp_title %}QR scanner{% endblock %}
 {% block sp_heading %}Scan booking QR{% endblock %}
-{% block sp_sub %}Point the camera at the driver's QR code, or type the booking reference.{% endblock %}
+{% block sp_sub %}Scan the driver's QR code, or type the booking reference, to check a vehicle in or out.{% endblock %}
 
 {% block sp_content %}
 <div class="sp-scan">
@@ -15,22 +16,25 @@
       </div>
       <p id="scan-msg" class="sp-scan-msg"><svg class="ic"><use href="#i-info"/></svg><span>Press start, then hold the QR code inside the frame.</span></p>
       <button type="button" id="scan-toggle" class="sp-btn primary lg block"><svg class="ic"><use href="#i-camera"/></svg><span>Start camera</span></button>
+      <label class="sp-btn outline block sp-photo" for="qr-photo"><svg class="ic"><use href="#i-camera"/></svg>Scan from a photo of the QR</label>
+      <input type="file" id="qr-photo" accept="image/*" class="sp-file">
+      <div id="qr-file-reader" hidden></div>
     </div>
   </section>
 
   <section class="sp-panel">
-    <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-keyboard"/></svg>Type the reference</h2></div>
+    <div class="sp-panel-head"><h2><svg class="ic"><use href="#i-keyboard"/></svg>Look up a booking</h2></div>
     <div class="sp-panel-body">
-      <p class="sp-muted">Use this if the camera does not work or the QR code is damaged.</p>
+      <p class="sp-muted">Camera not working? Enter the booking reference to check the vehicle in or out.</p>
       <form method="get" action="{% url 'staffportal:lookup' %}" class="sp-search">
         <svg class="ic"><use href="#i-search"/></svg>
-        <input type="text" name="code" placeholder="SPS-XXXXXXXX" autocomplete="off" autocapitalize="characters" aria-label="Booking reference">
+        <input type="text" name="code" placeholder="e.g. SPS-C1EA1CEA" autocomplete="off" autocapitalize="characters" aria-label="Booking reference">
         <button type="submit" class="sp-btn primary">Find</button>
       </form>
       <ul class="sp-tips">
-        <li><svg class="ic"><use href="#i-check"/></svg>Manual look-ups are recorded in the scan log.</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Reference check-ins and check-outs are recorded in the scan log.</li>
         <li><svg class="ic"><use href="#i-check"/></svg>Always compare the number plate with the booking.</li>
-        <li><svg class="ic"><use href="#i-check"/></svg>The camera works on HTTPS or localhost only.</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Live camera needs HTTPS or localhost. The photo option works anywhere.</li>
       </ul>
     </div>
   </section>
@@ -38,7 +42,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="{% static 'js/vendor/html5-qrcode.min.js' %}"></script>
 <script>
   (function () {
     var btn = document.getElementById("scan-toggle"), label = btn.querySelector("span");
@@ -57,7 +61,7 @@
     }
     btn.addEventListener("click", function () {
       if (running) { stop(); say("Camera stopped."); return; }
-      if (typeof Html5Qrcode === "undefined") { say("The scanner could not load. Use the reference box instead.", true); return; }
+      if (typeof Html5Qrcode === "undefined") { say("The scanner could not load. Reload the page and try again.", true); return; }
       scanner = scanner || new Html5Qrcode("qr-reader");
       scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } },
         function (text) { stop().then(function () { window.location.href = lookup + "?code=" + encodeURIComponent(text); }); },
@@ -65,7 +69,22 @@
       ).then(function () {
         running = true; label.textContent = "Stop camera"; idle.style.display = "none"; vf.classList.add("live"); say("Scanning… hold the code steady.");
       }).catch(function () {
-        say("Camera unavailable. Allow camera access (HTTPS is required) or type the reference.", true);
+        say("Camera unavailable. Allow camera access, use a QR photo, or type the booking reference.", true);
+      });
+    });
+
+    var photo = document.getElementById("qr-photo");
+    photo.addEventListener("change", function () {
+      var file = photo.files[0];
+      if (!file || typeof Html5Qrcode === "undefined") { return; }
+      say("Reading the photo\u2026");
+      stop().then(function () {
+        return new Html5Qrcode("qr-file-reader").scanFile(file, false);
+      }).then(function (text) {
+        window.location.href = lookup + "?code=" + encodeURIComponent(text);
+      }).catch(function () {
+        photo.value = "";
+        say("No QR code found in that photo. Try a sharper, closer picture.", true);
       });
     });
   })();

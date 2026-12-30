@@ -41,6 +41,8 @@ def initiate(**payload):
     status, data = _post("epayment/initiate/", payload)
     if status != 200 or not data.get("pidx") or not data.get("payment_url"):
         logger.warning("Khalti initiate rejected (%s): %s", status, data)
+        if status == 401:
+            raise KhaltiError("Khalti refused the secret key. Set a valid KHALTI_SECRET_KEY in the .env file.")
         raise KhaltiError("Khalti rejected the payment request.")
     return data
 

@@ -5,8 +5,10 @@ from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 
 from spsproject.admin_utils import SafeAdminMixin
+from .lot_revenue import lot_revenue
 from .models import Notification, Reservation
 from .revenue_report import build_report, render_pdf, report_filename
 
@@ -74,8 +76,34 @@ class ReservationAdmin(SafeAdminMixin, admin.ModelAdmin):
                  name="%s_%s_revenue_report" % info),
             path("revenue-report/download/", self.admin_site.admin_view(self.revenue_report_download),
                  name="%s_%s_revenue_report_download" % info),
+            path("lot-revenue/", self.admin_site.admin_view(self.lot_revenue_view),
+                 name="%s_%s_lot_revenue" % info),
         ]
         return custom + super().get_urls()
+
+    def lot_revenue_view(self, request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        raw_from, raw_to = request.GET.get("from", ""), request.GET.get("to", "")
+        today, error, dates = timezone.localdate(), "", []
+        for raw in (raw_from, raw_to):
+            try:
+                dates.append(parse_date(raw) if raw else None)
+            except ValueError:
+                dates.append(None)
+            if raw and dates[-1] is None:
+                error = "Please choose a valid date."
+        start, end = dates
+        if start and start > today:
+            error = "The From date cannot be in the future."
+        elif start and end and end < start:
+            error = "The To date cannot be before the From date."
+        rows, totals = lot_revenue(None, None) if error else lot_revenue(start, end)
+        context = dict(
+            self.admin_site.each_context(request), title="Revenue by Parking Lot", opts=self.model._meta,
+            rows=rows, totals=totals, error=error, raw_from=raw_from, raw_to=raw_to, today=today.isoformat(),
+        )
+        return TemplateResponse(request, "admin/reservations/lot_revenue.html", context)
 
     def revenue_report_view(self, request):
         if not self.has_view_permission(request):

@@ -75,7 +75,7 @@ class Reservation(models.Model):
     @property
     def duration_hours(self):
         seconds = (self.end_time - self.start_time).total_seconds()
-        return max(1, round(seconds / 3600))
+        return max(1, math.ceil(seconds / 3600))
 
     # ---- State helpers -----------------------------------------------------
     @property
@@ -98,6 +98,17 @@ class Reservation(models.Model):
     @property
     def fine_due(self):
         return self.fine_amount > 0 and not self.fine_paid and not self.fine_waived
+
+    # ---- Cancellation / refund helpers --------------------------------------
+    @property
+    def can_cancel(self):
+        return self.status in ("pending_payment", "confirmed") and not self.actual_entry_time
+
+    @property
+    def paid_amount(self):
+        """Money already received for this booking (parking charge + extensions)."""
+        total = self.payment.amount if self.booking_paid else 0
+        return total + sum(e.amount for e in self.extra_payments.filter(status="success"))
 
     # ---- Payment / document helpers ----------------------------------------
     @property

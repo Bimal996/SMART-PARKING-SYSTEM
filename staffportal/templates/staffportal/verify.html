@@ -18,7 +18,7 @@
   {# ---- headline result ---- #}
   {% if r.status == "confirmed" and not r.actual_entry_time %}
     {% if can_check_in %}
-      <div class="sp-banner ok"><svg class="ic"><use href="#i-check-circle"/></svg><div><strong>Valid booking. Ready to check in.</strong><span>All checks passed.</span></div></div>
+      <div class="sp-banner ok"><svg class="ic"><use href="#i-check-circle"/></svg><div><strong>Valid booking. {% if verified %}Ready to check in.{% else %}Open it again to check in.{% endif %}</strong><span>{% if scanned %}All checks passed.{% else %}Looked up by reference. Compare the number plate.{% endif %}</span></div></div>
     {% elif too_early %}
       <div class="sp-banner warn"><svg class="ic"><use href="#i-clock"/></svg><div><strong>Too early to check in</strong><span>This booking starts at {{ r.start_time|date:"d M, g:i A" }}.</span></div></div>
     {% elif too_late %}
@@ -30,7 +30,7 @@
     {% if r.status == "overstay" or live_fine.amount %}
       <div class="sp-banner bad"><svg class="ic"><use href="#i-alert"/></svg><div><strong>Vehicle is inside and OVERSTAYING</strong><span>Fine so far: Rs. {{ live_fine.amount }} ({{ live_fine.minutes }} min).</span></div></div>
     {% else %}
-      <div class="sp-banner ok"><svg class="ic"><use href="#i-check-circle"/></svg><div><strong>Vehicle is inside. Ready to check out.</strong><span>Checked in at {{ r.actual_entry_time|date:"g:i A" }}.</span></div></div>
+      <div class="sp-banner ok"><svg class="ic"><use href="#i-check-circle"/></svg><div><strong>Vehicle is inside. {% if verified %}Ready to check out.{% else %}Checked in successfully or still parked.{% endif %}</strong><span>Checked in at {{ r.actual_entry_time|date:"g:i A" }}.</span></div></div>
     {% endif %}
   {% elif r.status == "completed" %}
     <div class="sp-banner info"><svg class="ic"><use href="#i-info"/></svg><div><strong>Already completed</strong><span>Checked out {{ r.actual_exit_time|date:"d M, g:i A" }}.</span></div></div>
@@ -86,17 +86,26 @@
   {% endfor %}
 
   {# ---- actions ---- #}
-  {% if can_check_in %}
+  {% if not verified %}{% if can_check_in or can_check_out %}
+  <div class="sp-actionbar">
+    {% if live_fine.amount %}<div class="sp-fine"><svg class="ic"><use href="#i-alert"/></svg>Overstay so far: {{ live_fine.minutes }} min &bull; Fine: <strong>Rs. {{ live_fine.amount }}</strong></div>{% endif %}
+    <p>Scan the booking QR code. If the camera is not working, use the booking reference.</p>
+    <a href="{% url 'staffportal:scanner' %}" class="sp-btn primary lg block"><svg class="ic"><use href="#i-qr"/></svg>Scan QR to check {% if can_check_in %}in{% else %}out{% endif %}</a>
+    <a href="{% url 'staffportal:lookup' %}?code={{ r.reference }}" class="sp-btn outline block">Check {% if can_check_in %}in{% else %}out{% endif %} by reference</a>
+  </div>
+  {% endif %}{% endif %}
+
+  {% if can_check_in and verified %}
   <form method="post" action="{% url 'staffportal:check_in' r.pk %}" class="sp-actionbar">
-    {% csrf_token %}
+    {% csrf_token %}<input type="hidden" name="gate_token" value="{{ code }}">
     {% if cash_due %}<input type="hidden" name="collect_cash" value="1"><p>Collect <strong>Rs. {{ r.total_amount }}</strong> in cash from the driver, then check them in.</p>{% endif %}
     <button type="submit" class="sp-btn success lg block"><svg class="ic"><use href="#i-log-in"/></svg>{% if cash_due %}Cash collected &mdash; check in{% else %}Check in {{ r.vehicle_number }}{% endif %}</button>
   </form>
   {% endif %}
 
-  {% if can_check_out %}
+  {% if can_check_out and verified %}
   <form method="post" action="{% url 'staffportal:check_out' r.pk %}" class="sp-actionbar">
-    {% csrf_token %}
+    {% csrf_token %}<input type="hidden" name="gate_token" value="{{ code }}">
     {% if live_fine.amount %}
     <div class="sp-fine"><svg class="ic"><use href="#i-alert"/></svg>Overstay so far: {{ live_fine.minutes }} min &bull; Fine if they leave now: <strong>Rs. {{ live_fine.amount }}</strong></div>
     <label class="sp-check"><input type="checkbox" name="fine_cash" value="1"> Fine collected in cash now</label>

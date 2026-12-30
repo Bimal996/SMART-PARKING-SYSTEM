@@ -112,6 +112,11 @@ def _safe(fn, default=0):
         return default
 
 
+def _total_revenue():
+    from reservations.lot_revenue import lot_revenue
+    return lot_revenue()[1]["total"]
+
+
 def get_dashboard_stats():
     User = _model("auth", "User")
     Lot = _model("parking", "ParkingLot")
@@ -140,7 +145,7 @@ def get_dashboard_stats():
         "reservations": _safe(lambda: Reservation.objects.count()),
         "reservations_today": _safe(lambda: Reservation.objects.filter(created_at__date=today).count()),
         "payments_ok": _safe(lambda: paid.count()),
-        "revenue": _safe(lambda: paid.aggregate(t=Sum("amount"))["t"]),
+        "revenue": _safe(_total_revenue),
     }
 
 
